@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Road Trip Weather Planner — Android UI Mockup (EN / DE)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5 select-none">
+
+  <!-- Top Interactive Preview Controls -->
+  <div class="max-w-6xl mx-auto space-y-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div id="top-banner-title" class="text-sm font-semibold text-[var(--foreground)]">
+          Road Trip Weather Planner — Interactive Android Screen Mockup
+        </div>
+        <div id="top-banner-sub" class="text-xs text-[var(--muted-foreground)]">
+          Tap map markers or table rows, switch routes, or toggle EN / DE live.
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Language Switcher -->
+        <div class="inline-flex rounded-full p-0.5 border border-[var(--border)] bg-[var(--background)] text-xs font-bold">
+          <button id="bar-lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-full transition">EN</button>
+          <button id="bar-lang-de" onclick="setLanguage('de')" class="px-2.5 py-1 rounded-full transition">DE</button>
+        </div>
+
+        <!-- View Mode Tabs -->
+        <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+          <button id="tab-results" onclick="setViewMode('results')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+            Results Screen
+          </button>
+          <button id="tab-input" onclick="setViewMode('input')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+            Input Screen
+          </button>
+          <button id="tab-both" onclick="setViewMode('both')"
+            class="hidden lg:inline-flex px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+            Side-by-Side
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phones Stage -->
+    <div id="stage" class="flex flex-wrap justify-center items-start gap-6 pb-6">
+
+      <!-- ==================== PHONE 1: INPUT SCREEN ==================== -->
+      <div id="phone-input" class="w-full max-w-[392px] rounded-[36px] p-2.5 shadow-2xl border-2 border-[var(--border)]"
+           style="background:#1e2229;">
+        <div class="rounded-[28px] overflow-hidden flex flex-col" style="height:760px; background:#f8f9fc; color:#1c1b1f;">
+
+          <!-- Android Status Bar -->
+          <div class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold"
+               style="background:#eef1f6; color:#1c1b1f;">
+            <span>17:55</span>
+            <div class="w-16 h-3.5 rounded-full" style="background:#1c1b1f;"></div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span>5G</span>
+              <span>92%</span>
+            </div>
+          </div>
+
+          <!-- Material 3 TopAppBar with EN | DE Pill -->
+          <div class="px-4 py-2.5 border-b flex items-center justify-between gap-2" style="background:#eef1f6; border-color:#dde2ea;">
+            <div class="min-w-0">
+              <div id="in-app-title" class="text-base font-bold leading-tight truncate" style="color:#1c1b1f;">
+                Road Trip Weather Planner
+              </div>
+              <div id="in-app-sub" class="text-xs truncate" style="color:#49454f;">
+                Projected hourly weather along your drive in Germany (OSM)
+              </div>
+            </div>
+            <div class="inline-flex rounded-full p-0.5 border shrink-0 text-xs font-bold"
+                 style="background:#e1e6ef; border-color:#c4c7d0;">
+              <button id="in-pill-de" onclick="setLanguage('de')" class="px-2 py-0.5 rounded-full transition">DE</button>
+              <button id="in-pill-en" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-full transition">EN</button>
+            </div>
+          </div>
+
+          <!-- Scrollable Form Content -->
+          <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+
+            <!-- Card 1: Origin & Destination -->
+            <div class="rounded-xl p-3.5 shadow-sm border space-y-2.5" style="background:#ffffff; border-color:#e2e6ee;">
+              <div class="flex items-center justify-between">
+                <span id="lbl-sec-route" class="text-sm font-semibold" style="color:#1c1b1f;">1. Route Locations</span>
+                <button id="btn-swap" onclick="swapLocations()" class="text-xs font-semibold px-2 py-1 rounded hover:opacity-80"
+                        style="color:#1565c0;">
+                  ⇅ Swap
+                </button>
+              </div>
+
+              <div>
+                <label id="lbl-origin" class="block text-xs font-medium mb-1" style="color:#49454f;">
+                  Origin city or coordinates
+                </label>
+                <input id="origin-field" type="text" value="Berlin"
+                  oninput="onRouteInputsEdited()"
+                  class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none"
+                  style="background:#ffffff; border-color:#79747e; color:#1c1b1f;" />
+              </div>
+
+              <div>
+                <label id="lbl-dest" class="block text-xs font-medium mb-1" style="color:#49454f;">
+                  Destination city or coordinates
+                </label>
+                <input id="dest-field" type="text" value="Munich"
+                  oninput="onRouteInputsEdited()"
+                  class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none"
+                  style="background:#ffffff; border-color:#79747e; color:#1c1b1f;" />
+              </div>
+
+              <div id="lbl-presets" class="text-xs" style="color:#49454f;">Quick presets:</div>
+              <div id="preset-chips" class="flex gap-1.5 overflow-x-auto pb-1 whitespace-nowrap"></div>
+            </div>
+
+            <!-- Card 2: Departure Date & Time -->
+            <div class="rounded-xl p-3.5 shadow-sm border space-y-2.5" style="background:#ffffff; border-color:#e2e6ee;">
+              <div class="flex items-center justify-between">
+                <span id="lbl-sec-dep" class="text-sm font-semibold" style="color:#1c1b1f;">
+                  2. Departure Time (Europe/Berlin)
+                </span>
+                <button id="btn-now" onclick="resetDeparture()" class="text-xs font-semibold px-2 py-0.5 rounded" style="color:#1565c0;">
+                  Now
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <input id="dep-date" type="date" value="2026-12-07" onchange="recomputeStops()"
+                  class="px-2.5 py-1.5 rounded-full border text-xs font-medium"
+                  style="background:#ffffff; border-color:#79747e; color:#1565c0;" />
+                <input id="dep-time" type="time" value="08:00" onchange="recomputeStops()"
+                  class="px-2.5 py-1.5 rounded-full border text-xs font-medium"
+                  style="background:#ffffff; border-color:#79747e; color:#1565c0;" />
+              </div>
+
+              <div class="flex items-center justify-between pt-0.5 gap-2">
+                <span id="lbl-horizon" class="text-xs" style="color:#49454f;">
+                  Hourly forecast up to ~16 days ahead
+                </span>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer shrink-0" style="color:#1565c0;">
+                  <input id="sim-oor" type="checkbox" onchange="recomputeStops()" />
+                  <span id="lbl-sim-oor">Test &gt;16d</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Card 3: Samples Slider & Optional Google Mode -->
+            <div class="rounded-xl p-3.5 shadow-sm border space-y-2.5" style="background:#ffffff; border-color:#e2e6ee;">
+              <div id="lbl-sec-sample" class="text-sm font-semibold" style="color:#1c1b1f;">
+                3. Route Samples &amp; Routing Engine
+              </div>
+
+              <div class="flex items-center justify-between text-xs">
+                <span id="lbl-sample-count" style="color:#1c1b1f;">Sampled checkpoints along route:</span>
+                <span id="sample-count-label" class="font-bold text-sm" style="color:#1565c0;">10</span>
+              </div>
+
+              <input id="sample-slider" type="range" min="5" max="16" value="10"
+                oninput="onSliderChange(this.value)"
+                class="w-full cursor-pointer" style="accent-color:#1565c0;" />
+
+              <div class="border-t pt-2.5 flex items-center justify-between gap-2" style="border-color:#e2e6ee;">
+                <div>
+                  <div id="lbl-google-title" class="text-xs font-semibold" style="color:#1c1b1f;">
+                    Use Google Maps Directions
+                  </div>
+                  <div id="lbl-google-sub" class="text-xs" style="color:#49454f;">
+                    Default is OSRM (free, no API key required)
+                  </div>
+                </div>
+                <input id="google-toggle" type="checkbox" onchange="toggleGoogleKey()"
+                  class="w-4 h-4 cursor-pointer" style="accent-color:#1565c0;" />
+              </div>
+
+              <div id="google-key-box" class="hidden pt-1 space-y-1">
+                <input id="google-key-input" type="password" value="AIzaSyDemoKey123456"
+                  placeholder="Google Maps Directions API Key"
+                  class="w-full px-3 py-1.5 rounded-lg border text-xs"
+                  style="background:#ffffff; border-color:#79747e; color:#1c1b1f;" />
+                <div id="lbl-google-hint" class="text-xs" style="color:#49454f;">
+                  Your key stays on-device and is only sent to Google Directions.
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary CTA Button -->
+            <button id="btn-calc" onclick="triggerCalculate()"
+              class="w-full py-3.5 rounded-full text-sm font-semibold shadow transition active:scale-[0.99]"
+              style="background:#1565c0; color:#ffffff;">
+              Plan Route &amp; Weather
+            </button>
+
+            <div id="lbl-footer" class="text-xs leading-snug px-1" style="color:#5f6368;">
+              Data sources: Geocoding via Nominatim (OSM) &amp; Open-Meteo • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap contributors
+            </div>
+          </div>
+
+          <!-- Android Gesture Pill -->
+          <div class="py-2 flex justify-center" style="background:#f8f9fc;">
+            <div class="w-28 h-1 rounded-full" style="background:#9aa0a6;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PHONE 2: RESULTS SCREEN ==================== -->
+      <div id="phone-results" class="w-full max-w-[392px] rounded-[36px] p-2.5 shadow-2xl border-2 border-[var(--border)]"
+           style="background:#1e2229;">
+        <div class="rounded-[28px] overflow-hidden flex flex-col" style="height:760px; background:#ffffff; color:#1c1b1f;">
+
+          <!-- Android Status Bar -->
+          <div class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold"
+               style="background:#eef1f6; color:#1c1b1f;">
+            <span>17:55</span>
+            <div class="w-16 h-3.5 rounded-full" style="background:#1c1b1f;"></div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span>5G</span>
+              <span>92%</span>
+            </div>
+          </div>
+
+          <!-- Material 3 Results TopAppBar with EN | DE Pill -->
+          <div class="px-2.5 py-2 border-b flex items-center gap-1.5" style="background:#eef1f6; border-color:#dde2ea;">
+            <button id="btn-back" onclick="setViewMode('input')"
+              class="px-2 py-1 rounded text-xs font-semibold shrink-0 hover:opacity-80"
+              style="color:#1565c0;">
+              ← Edit
+            </button>
+            <div class="min-w-0 flex-1">
+              <div id="res-header-title" class="text-sm font-bold truncate" style="color:#1c1b1f;">
+                Berlin → Munich
+              </div>
+              <div id="res-header-sub" class="text-xs truncate" style="color:#49454f;">
+                584.8 km • est. 5h 42m • OSRM (OpenStreetMap)
+              </div>
+            </div>
+            <div class="inline-flex rounded-full p-0.5 border shrink-0 text-xs font-bold"
+                 style="background:#e1e6ef; border-color:#c4c7d0;">
+              <button id="res-pill-de" onclick="setLanguage('de')" class="px-2 py-0.5 rounded-full transition">DE</button>
+              <button id="res-pill-en" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-full transition">EN</button>
+            </div>
+          </div>
+
+          <!-- Optional Out-of-Range Warning Banner -->
+          <div id="oor-banner" class="hidden px-3 py-1.5 text-xs font-medium border-b"
+               style="background:#fff3e0; color:#e65100; border-color:#ffe0b2;">
+          </div>
+
+          <!-- 60% HEIGHT: INTERACTIVE OSM MAP VIEW -->
+          <div class="relative w-full overflow-hidden" style="height:58%; background:#e4ecd9;">
+
+            <svg id="osm-svg" viewBox="0 0 380 420" class="w-full h-full block" onclick="clearSelection()">
+              <rect x="0" y="0" width="380" height="420" fill="#aad3df" />
+              <rect x="0" y="42" width="380" height="378" fill="#eef0e5" />
+
+              <polygon points="145,28 188,36 225,26 268,48 286,92 308,148 318,205 276,238 298,295 288,358 252,388 185,392 128,386 102,368 96,315 68,285 64,218 76,162 94,104 128,82 136,48"
+                       fill="#f4f3ec" stroke="#b8ab9c" stroke-width="1.5" stroke-dasharray="4,2" />
+
+              <ellipse cx="185" cy="195" rx="34" ry="18" fill="#dcead1" opacity="0.8" />
+              <ellipse cx="122" cy="348" rx="22" ry="34" fill="#d3e6c5" opacity="0.85" />
+              <ellipse cx="282" cy="285" rx="24" ry="28" fill="#d7e8ca" opacity="0.8" />
+              <polygon points="130,382 288,368 296,408 118,408" fill="#cde1be" opacity="0.9" />
+
+              <path d="M 122,386 Q 108,330 96,272 T 76,188" fill="none" stroke="#9ecae1" stroke-width="2.2" />
+              <path d="M 295,212 Q 252,165 208,118 T 152,66" fill="none" stroke="#9ecae1" stroke-width="2.0" />
+              <path d="M 145,356 Q 215,342 296,328" fill="none" stroke="#9ecae1" stroke-width="2.0" />
+
+              <g stroke="#f6c28b" stroke-width="1.6" fill="none" opacity="0.85">
+                <path d="M 158,72 L 166,155 L 154,258 L 136,336" />
+                <path d="M 86,202 L 166,155 L 268,136" />
+                <path d="M 86,202 L 138,258 L 236,306 L 244,362" />
+                <path d="M 268,136 L 248,214 L 228,286 L 244,362" />
+                <path d="M 138,258 L 228,228 L 292,208" />
+                <path d="M 158,72 L 238,58 L 268,136" />
+              </g>
+
+              <g font-size="12" fill="#5b646e" font-weight="600">
+                <text x="164" y="70">Hamburg</text>
+                <text x="274" y="139">Berlin</text>
+                <text id="map-city-koeln" x="44" y="216">Cologne</text>
+                <text x="108" y="272">Frankfurt</text>
+                <text x="294" y="214">Dresden</text>
+                <text x="112" y="338">Stuttgart</text>
+                <text id="map-city-muenchen" x="248" y="378">Munich</text>
+                <text x="222" y="54">Rostock</text>
+              </g>
+
+              <polyline id="route-casing" points="" fill="none" stroke="#0D47A1" stroke-width="7.5"
+                        stroke-linecap="round" stroke-linejoin="round" />
+              <polyline id="route-main" points="" fill="none" stroke="#1E88E5" stroke-width="4.5"
+                        stroke-linecap="round" stroke-linejoin="round" />
+
+              <g id="markers-layer"></g>
+            </svg>
+
+            <!-- Top-Left Severity Summary Legend Overlay -->
+            <div class="absolute top-2 left-2 rounded-lg px-2.5 py-1.5 shadow flex items-center gap-2.5 text-xs font-medium"
+                 style="background:rgba(255,255,255,0.94); color:#1c1b1f;">
+              <span class="flex items-center gap-1">
+                <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#2e7d32;"></span>
+                <span id="leg-good">Good (5)</span>
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f9a825;"></span>
+                <span id="leg-caution">Caution (3)</span>
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#c62828;"></span>
+                <span id="leg-bad">Bad (2)</span>
+              </span>
+            </div>
+
+            <!-- Top-Right Recenter Button -->
+            <button id="btn-fit-route" onclick="clearSelection()"
+              class="absolute top-2 right-2 rounded-full px-2.5 py-1 shadow text-xs font-semibold hover:opacity-90"
+              style="background:#dce4f2; color:#0d47a1;">
+              Fit Route
+            </button>
+
+            <!-- Custom osmdroid StopPopupInfoWindow Card -->
+            <div id="marker-popup"
+                 class="hidden absolute left-3 right-3 bottom-7 rounded-xl p-3 shadow-xl border-2 transition"
+                 style="background:#ffffff; border-color:#c62828; color:#1c1b1f;">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="pop-role" class="text-xs font-bold truncate">Point 4 of 10</span>
+                  <span id="pop-badge" class="px-2 py-0.5 rounded-md text-xs font-bold shrink-0">Bad</span>
+                </div>
+                <button onclick="clearSelection()" class="text-xs font-bold px-1.5 py-0.5 rounded hover:bg-black/5"
+                        style="color:#455a64;">✕</button>
+              </div>
+              <div id="pop-time" class="text-xs font-bold mt-1" style="color:#37474f;"></div>
+              <div id="pop-cond" class="text-xs mt-0.5" style="color:#1c1b1f;"></div>
+              <div id="pop-metrics" class="text-xs mt-0.5" style="color:#455a64;"></div>
+              <div id="pop-km" class="text-xs font-bold mt-1" style="color:#0d47a1;"></div>
+            </div>
+
+            <!-- Bottom-Right OSM Attribution -->
+            <div class="absolute bottom-0 right-0 px-1.5 py-0.5 rounded-tl text-xs"
+                 style="background:rgba(255,255,255,0.86); color:#455a64;">
+              © OpenStreetMap
+            </div>
+          </div>
+
+          <!-- 40% HEIGHT: SCROLLABLE TIMELINE TABLE -->
+          <div class="flex-1 flex flex-col min-h-0 border-t" style="border-color:#cfd8dc; background:#f7f8fa;">
+            <div class="flex-1 overflow-auto">
+              <table class="min-w-[680px] w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 z-10" style="background:#eceff1; color:#1c1b1f;">
+                  <tr class="border-b" style="border-color:#cfd8dc;">
+                    <th id="th-arrival" class="py-2 px-2.5 font-bold">Arrival</th>
+                    <th id="th-dist" class="py-2 px-2 font-bold">Dist.</th>
+                    <th id="th-coords" class="py-2 px-2 font-bold">Coordinates</th>
+                    <th id="th-cond" class="py-2 px-2 font-bold">Condition</th>
+                    <th id="th-temp" class="py-2 px-2 font-bold">Temp.</th>
+                    <th id="th-wind" class="py-2 px-2 font-bold">Wind</th>
+                    <th id="th-precip" class="py-2 px-2.5 font-bold">Precip.</th>
+                  </tr>
+                </thead>
+                <tbody id="timeline-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Android Gesture Pill -->
+          <div class="py-1.5 flex justify-center border-t" style="background:#ffffff; border-color:#eceff1;">
+            <div class="w-28 h-1 rounded-full" style="background:#9aa0a6;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      en: {
+        bannerTitle: "Road Trip Weather Planner — Interactive Android Screen Mockup",
+        bannerSub: "Tap map markers or table rows, switch routes, or toggle EN / DE live.",
+        tabResults: "Results Screen",
+        tabInput: "Input Screen",
+        tabBoth: "Side-by-Side",
+        appTitle: "Road Trip Weather Planner",
+        appSub: "Projected hourly weather along your drive in Germany (OSM)",
+        secRoute: "1. Route Locations",
+        swap: "⇅ Swap",
+        originLbl: "Origin city or coordinates",
+        destLbl: "Destination city or coordinates",
+        presetsLbl: "Quick presets:",
+        secDep: "2. Departure Time (Europe/Berlin)",
+        now: "Now",
+        horizon: "Hourly forecast up to ~16 days ahead",
+        simOor: "Test >16d",
+        secSample: "3. Route Samples & Routing Engine",
+        sampleCount: "Sampled checkpoints along route:",
+        googleTitle: "Use Google Maps Directions",
+        googleSub: "Default is OSRM (free, no API key required)",
+        googleHint: "Your key stays on-device and is only sent to Google Directions.",
+        calcBtn: "Plan Route & Weather",
+        footer: "Data sources: Geocoding via Nominatim (OSM) & Open-Meteo • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap contributors",
+        back: "← Edit",
+        approx: "est.",
+        fitRoute: "Fit Route",
+        thArrival: "Arrival",
+        thDist: "Dist.",
+        thCoords: "Coordinates",
+        thCond: "Condition",
+        thTemp: "Temp.",
+        thWind: "Wind",
+        thPrecip: "Precip.",
+        weatherPrefix: "Weather",
+        tempPrefix: "Temp",
+        windPrefix: "Wind",
+        precipPrefix: "Precipitation",
+        missingData: "no data",
+        unknown: "Unknown",
+        sevGood: "Good",
+        sevCaution: "Caution",
+        sevBad: "Bad",
+        cityMunich: "Munich",
+        cityCologne: "Cologne",
+        weekdaysLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        weekdaysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+        oorWarning: (cnt, tot) => `Warning: ${cnt} of ${tot} route points are beyond Open-Meteo's 16-day forecast horizon and show "no data".`,
+        roleLabel: (idx, tot, o, d) => idx === 0 ? `Start (${o})` : (idx === tot - 1 ? `End (${d})` : `Point ${idx + 1} of ${tot}`),
+        kmOfRoute: (kmStr) => `km ${kmStr} of route`,
+        durationFmt: (h, m) => `${h}h ${m}m`,
+        wmo: {
+          0: "Clear/Sunny",
+          1: "Mainly clear",
+          2: "Partly cloudy",
+          3: "Overcast",
+          45: "Fog",
+          48: "Depositing rime fog",
+          51: "Light drizzle",
+          61: "Slight rain",
+          63: "Moderate rain",
+          71: "Slight snowfall",
+          80: "Rain showers",
+          81: "Moderate rain showers",
+          95: "Thunderstorm"
+        }
+      },
+      de: {
+        bannerTitle: "Road Trip Wetterplaner — Interaktives Android Screen-Mockup",
+        bannerSub: "Tippe auf Marker oder Tabellenzeilen, wechsle die Route oder schalte live zwischen DE / EN um.",
+        tabResults: "Ergebnis-Screen",
+        tabInput: "Eingabe-Screen",
+        tabBoth: "Beide nebeneinander",
+        appTitle: "Road Trip Wetterplaner",
+        appSub: "Wettervorhersage entlang deiner Route in Deutschland (OSM)",
+        secRoute: "1. Strecke festlegen",
+        swap: "⇅ Tauschen",
+        originLbl: "Startort oder Koordinaten",
+        destLbl: "Zielort oder Koordinaten",
+        presetsLbl: "Schnellauswahl:",
+        secDep: "2. Abfahrtszeit (Europe/Berlin)",
+        now: "Jetzt",
+        horizon: "Vorhersagehorizont: bis ca. 16 Tage",
+        simOor: ">16 Tage testen",
+        secSample: "3. Messpunkte & Routing-Dienst",
+        sampleCount: "Anzahl der Messpunkte entlang der Route:",
+        googleTitle: "Google Maps Directions verwenden",
+        googleSub: "Standard ist OSRM (kostenlos, ohne API-Key)",
+        googleHint: "Der Schlüssel bleibt lokal auf dem Gerät.",
+        calcBtn: "Route & Wetter berechnen",
+        footer: "Datenquellen: Geocoding via Nominatim (OSM) & Open-Meteo • Routing via OSRM • Wetter via Open-Meteo • Kartenkacheln © OpenStreetMap",
+        back: "← Eingabe",
+        approx: "ca.",
+        fitRoute: "Ganze Route",
+        thArrival: "Ankunft",
+        thDist: "Strecke",
+        thCoords: "Koordinaten",
+        thCond: "Wetterlage",
+        thTemp: "Temp.",
+        thWind: "Wind",
+        thPrecip: "Niederschl.",
+        weatherPrefix: "Wetter",
+        tempPrefix: "Temp",
+        windPrefix: "Wind",
+        precipPrefix: "Niederschlag",
+        missingData: "keine Daten",
+        unknown: "Unbekannt",
+        sevGood: "Gut",
+        sevCaution: "Vorsicht",
+        sevBad: "Schlecht",
+        cityMunich: "München",
+        cityCologne: "Köln",
+        weekdaysLong: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
+        weekdaysShort: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
+        oorWarning: (cnt, tot) => `Warnung: ${cnt} von ${tot} Routenpunkten liegen außerhalb des 16-Tage-Vorhersagehorizonts und zeigen „keine Daten“.`,
+        roleLabel: (idx, tot, o, d) => idx === 0 ? `Start (${o})` : (idx === tot - 1 ? `Ziel (${d})` : `Punkt ${idx + 1} von ${tot}`),
+        kmOfRoute: (kmStr) => `km ${kmStr} der Strecke`,
+        durationFmt: (h, m) => `${h} Std. ${m} Min.`,
+        wmo: {
+          0: "Klar/Sonnig",
+          1: "Überwiegend klar",
+          2: "Teilweise bewölkt",
+          3: "Bedeckt",
+          45: "Nebel",
+          48: "Reifnebel",
+          51: "Leichter Nieselregen",
+          61: "Leichter Regen",
+          63: "Regen",
+          71: "Leichter Schneefall",
+          80: "Regenschauer",
+          81: "Regenschauer stark",
+          95: "Gewitter"
+        }
+      }
+    };
+
+    const PRESETS = [
+      {
+        originDe: "Berlin", originEn: "Berlin",
+        destDe: "München", destEn: "Munich",
+        distanceKm: 584.8,
+        durationMin: 342,
+        path: [
+          { x: 268, y: 136, lat: 52.5200, lon: 13.4050 },
+          { x: 254, y: 172, lat: 51.8820, lon: 12.6480 },
+          { x: 244, y: 208, lat: 51.3397, lon: 12.1740 },
+          { x: 234, y: 246, lat: 50.6840, lon: 11.7620 },
+          { x: 232, y: 282, lat: 50.0480, lon: 11.5820 },
+          { x: 236, y: 316, lat: 49.4521, lon: 11.1860 },
+          { x: 240, y: 340, lat: 48.7665, lon: 11.4257 },
+          { x: 244, y: 364, lat: 48.1351, lon: 11.5820 }
+        ],
+        weatherSamples: [
+          { code: 2, temp: 4.8, wind: 16.2, precip: 0.0 },
+          { code: 3, temp: 4.2, wind: 19.5, precip: 0.0 },
+          { code: 0, temp: 5.4, wind: 14.0, precip: 0.0 },
+          { code: 61, temp: 3.1, wind: 26.4, precip: 1.4 },
+          { code: 63, temp: 2.4, wind: 31.8, precip: 2.8 },
+          { code: 45, temp: 2.9, wind: 12.5, precip: 0.2 },
+          { code: 1, temp: 5.1, wind: 11.0, precip: 0.0 },
+          { code: 0, temp: 6.3, wind: 9.4, precip: 0.0 }
+        ]
+      },
+      {
+        originDe: "Hamburg", originEn: "Hamburg",
+        destDe: "Köln", destEn: "Cologne",
+        distanceKm: 426.4,
+        durationMin: 258,
+        path: [
+          { x: 158, y: 72, lat: 53.5511, lon: 9.9937 },
+          { x: 138, y: 108, lat: 53.0793, lon: 8.8017 },
+          { x: 118, y: 144, lat: 52.2799, lon: 8.0472 },
+          { x: 102, y: 176, lat: 51.6620, lon: 7.6150 },
+          { x: 86, y: 206, lat: 50.9375, lon: 6.9603 }
+        ],
+        weatherSamples: [
+          { code: 80, temp: 6.2, wind: 34.5, precip: 1.9 },
+          { code: 51, temp: 6.8, wind: 28.0, precip: 0.7 },
+          { code: 3, temp: 7.4, wind: 32.2, precip: 0.1 },
+          { code: 2, temp: 8.1, wind: 21.0, precip: 0.0 },
+          { code: 0, temp: 8.9, wind: 15.4, precip: 0.0 }
+        ]
+      },
+      {
+        originDe: "Frankfurt", originEn: "Frankfurt",
+        destDe: "Dresden", destEn: "Dresden",
+        distanceKm: 463.2,
+        durationMin: 284,
+        path: [
+          { x: 138, y: 258, lat: 50.1109, lon: 8.6821 },
+          { x: 176, y: 242, lat: 50.6520, lon: 9.6800 },
+          { x: 216, y: 228, lat: 50.9787, lon: 11.0328 },
+          { x: 254, y: 218, lat: 50.8320, lon: 12.4200 },
+          { x: 290, y: 208, lat: 51.0504, lon: 13.7373 }
+        ],
+        weatherSamples: [
+          { code: 0, temp: 5.9, wind: 11.2, precip: 0.0 },
+          { code: 1, temp: 4.6, wind: 15.8, precip: 0.0 },
+          { code: 48, temp: 0.8, wind: 14.2, precip: 0.0 },
+          { code: 71, temp: -0.4, wind: 22.6, precip: 1.1 },
+          { code: 2, temp: 1.8, wind: 17.5, precip: 0.0 }
+        ]
+      },
+      {
+        originDe: "Stuttgart", originEn: "Stuttgart",
+        destDe: "Rostock", destEn: "Rostock",
+        distanceKm: 769.5,
+        durationMin: 455,
+        path: [
+          { x: 136, y: 336, lat: 48.7758, lon: 9.1829 },
+          { x: 148, y: 274, lat: 49.7913, lon: 9.9534 },
+          { x: 162, y: 204, lat: 51.3127, lon: 9.4797 },
+          { x: 166, y: 148, lat: 52.3759, lon: 9.7320 },
+          { x: 198, y: 96, lat: 53.3900, lon: 11.1500 },
+          { x: 226, y: 56, lat: 54.0924, lon: 12.0991 }
+        ],
+        weatherSamples: [
+          { code: 0, temp: 6.5, wind: 10.0, precip: 0.0 },
+          { code: 0, temp: 5.8, wind: 13.4, precip: 0.0 },
+          { code: 2, temp: 4.9, wind: 22.0, precip: 0.0 },
+          { code: 3, temp: 5.2, wind: 31.4, precip: 0.2 },
+          { code: 61, temp: 5.7, wind: 29.0, precip: 1.5 },
+          { code: 81, temp: 6.1, wind: 38.2, precip: 3.4 }
+        ]
+      }
+    ];
+
+    let lang = "en";
+    let currentPresetIdx = 0;
+    let currentStops = [];
+    let selectedStopIdx = 3;
+    let viewMode = window.innerWidth >= 1024 ? "both" : "results";
+
+    function fmtNum(num, digits = 1) {
+      const s = num.toFixed(digits);
+      return lang === "de" ? s.replace(".", ",") : s;
+    }
+
+    function evaluateSeverity(code, precip, wind) {
+      const t = I18N[lang];
+      if ((code !== null && code >= 51 && code <= 99) || (precip !== null && precip > 0.5)) {
+        return { key: "BAD", label: t.sevBad, color: "#c62828", rowBg: "#ffebee", textOnBadge: "#ffffff" };
+      }
+      if ([1, 2, 3, 45, 48].includes(code) || (wind !== null && wind > 30.0)) {
+        return { key: "CAUTION", label: t.sevCaution, color: "#f9a825", rowBg: "#fffde7", textOnBadge: "#1c1b1f" };
+      }
+      return { key: "GOOD", label: t.sevGood, color: "#2e7d32", rowBg: "#ffffff", textOnBadge: "#ffffff" };
+    }
+
+    function interpolateAlongPath(path, fraction) {
+      if (fraction <= 0) return path[0];
+      if (fraction >= 1) return path[path.length - 1];
+      const scaled = fraction * (path.length - 1);
+      const idx = Math.floor(scaled);
+      const t = scaled - idx;
+      const a = path[idx];
+      const b = path[Math.min(idx + 1, path.length - 1)];
+      return {
+        x: a.x + t * (b.x - a.x),
+        y: a.y + t * (b.y - a.y),
+        lat: a.lat + t * (b.lat - a.lat),
+        lon: a.lon + t * (b.lon - a.lon)
+      };
+    }
+
+    function applyStaticTranslations() {
+      const t = I18N[lang];
+      document.getElementById("top-banner-title").textContent = t.bannerTitle;
+      document.getElementById("top-banner-sub").textContent = t.bannerSub;
+      document.getElementById("tab-results").textContent = t.tabResults;
+      document.getElementById("tab-input").textContent = t.tabInput;
+      document.getElementById("tab-both").textContent = t.tabBoth;
+
+      document.getElementById("in-app-title").textContent = t.appTitle;
+      document.getElementById("in-app-sub").textContent = t.appSub;
+      document.getElementById("lbl-sec-route").textContent = t.secRoute;
+      document.getElementById("btn-swap").textContent = t.swap;
+      document.getElementById("lbl-origin").textContent = t.originLbl;
+      document.getElementById("lbl-dest").textContent = t.destLbl;
+      document.getElementById("lbl-presets").textContent = t.presetsLbl;
+      document.getElementById("lbl-sec-dep").textContent = t.secDep;
+      document.getElementById("btn-now").textContent = t.now;
+      document.getElementById("lbl-horizon").textContent = t.horizon;
+      document.getElementById("lbl-sim-oor").textContent = t.simOor;
+      document.getElementById("lbl-sec-sample").textContent = t.secSample;
+      document.getElementById("lbl-sample-count").textContent = t.sampleCount;
+      document.getElementById("lbl-google-title").textContent = t.googleTitle;
+      document.getElementById("lbl-google-sub").textContent = t.googleSub;
+      document.getElementById("lbl-google-hint").textContent = t.googleHint;
+      document.getElementById("btn-calc").textContent = t.calcBtn;
+      document.getElementById("lbl-footer").textContent = t.footer;
+
+      document.getElementById("btn-back").textContent = t.back;
+      document.getElementById("btn-fit-route").textContent = t.fitRoute;
+      document.getElementById("th-arrival").textContent = t.thArrival;
+      document.getElementById("th-dist").textContent = t.thDist;
+      document.getElementById("th-coords").textContent = t.thCoords;
+      document.getElementById("th-cond").textContent = t.thCond;
+      document.getElementById("th-temp").textContent = t.thTemp;
+      document.getElementById("th-wind").textContent = t.thWind;
+      document.getElementById("th-precip").textContent = t.thPrecip;
+
+      document.getElementById("map-city-muenchen").textContent = t.cityMunich;
+      document.getElementById("map-city-koeln").textContent = t.cityCologne;
+
+      // Preset chips
+      const chipsWrap = document.getElementById("preset-chips");
+      chipsWrap.innerHTML = "";
+      PRESETS.forEach((p, idx) => {
+        const o = lang === "de" ? p.originDe : p.originEn;
+        const d = lang === "de" ? p.destDe : p.destEn;
+        const btn = document.createElement("button");
+        btn.className = "px-2.5 py-1 rounded-lg border text-xs font-medium";
+        btn.style.background = "#f3f6fb";
+        btn.style.borderColor = "#c4c7d0";
+        btn.style.color = "#1c1b1f";
+        btn.textContent = `${o} → ${d}`;
+        btn.onclick = () => selectPreset(idx);
+        chipsWrap.appendChild(btn);
+      });
+
+      // Style active language pills
+      const stylePill = (elId, active, inPhone) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (inPhone) {
+          el.style.background = active ? "#1565c0" : "transparent";
+          el.style.color = active ? "#ffffff" : "#49454f";
+        } else {
+          el.style.background = active ? "var(--primary)" : "transparent";
+          el.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
+        }
+      };
+      stylePill("bar-lang-en", lang === "en", false);
+      stylePill("bar-lang-de", lang === "de", false);
+      stylePill("in-pill-en", lang === "en", true);
+      stylePill("in-pill-de", lang === "de", true);
+      stylePill("res-pill-en", lang === "en", true);
+      stylePill("res-pill-de", lang === "de", true);
+    }
+
+    function setLanguage(nextLang) {
+      const prevLang = lang;
+      lang = nextLang;
+      // Translate active preset city names if untouched
+      const p = PRESETS[currentPresetIdx];
+      const oField = document.getElementById("origin-field");
+      const dField = document.getElementById("dest-field");
+      if (prevLang !== nextLang) {
+        if (oField.value === p.originDe || oField.value === p.originEn) {
+          oField.value = lang === "de" ? p.originDe : p.originEn;
+        }
+        if (dField.value === p.destDe || dField.value === p.destEn) {
+          dField.value = lang === "de" ? p.destDe : p.destEn;
+        }
+      }
+      applyStaticTranslations();
+      recomputeStops();
+    }
+
+    function recomputeStops() {
+      const t = I18N[lang];
+      const preset = PRESETS[currentPresetIdx];
+      const defOrigin = lang === "de" ? preset.originDe : preset.originEn;
+      const defDest = lang === "de" ? preset.destDe : preset.destEn;
+      const originLabel = document.getElementById("origin-field").value.trim() || defOrigin;
+      const destLabel = document.getElementById("dest-field").value.trim() || defDest;
+      const n = parseInt(document.getElementById("sample-slider").value, 10);
+      const dateStr = document.getElementById("dep-date").value || "2026-12-07";
+      const timeStr = document.getElementById("dep-time").value || "08:00";
+      const useGoogle = document.getElementById("google-toggle").checked;
+      const simOutOfRange = document.getElementById("sim-oor").checked;
+
+      const baseDate = new Date(`${dateStr}T${timeStr}:00`);
+      const provider = useGoogle ? "Google Maps Directions" : "OSRM (OpenStreetMap)";
+      const hrs = Math.floor(preset.durationMin / 60);
+      const mins = preset.durationMin % 60;
+
+      document.getElementById("res-header-title").textContent = `${originLabel} → ${destLabel}`;
+      document.getElementById("res-header-sub").textContent =
+        `${fmtNum(preset.distanceKm, 1)} km • ${t.approx} ${t.durationFmt(hrs, mins)} • ${provider}`;
+
+      let oorCount = 0;
+      currentStops = [];
+      for (let i = 0; i < n; i++) {
+        const frac = i / (n - 1);
+        const pos = interpolateAlongPath(preset.path, frac);
+        const distKm = frac * preset.distanceKm;
+        const arrivalDate = new Date(baseDate.getTime() + Math.round(frac * preset.durationMin * 60 * 1000));
+
+        const wIdx = Math.min(
+          preset.weatherSamples.length - 1,
+          Math.round(frac * (preset.weatherSamples.length - 1))
+        );
+        const wSample = preset.weatherSamples[wIdx];
+        const isOor = simOutOfRange && i >= Math.floor(n / 2);
+        if (isOor) oorCount++;
+
+        const code = isOor ? null : wSample.code;
+        const temp = isOor ? null : wSample.temp;
+        const wind = isOor ? null : wSample.wind;
+        const precip = isOor ? null : wSample.precip;
+        const cond = code === null ? t.missingData : (t.wmo[code] || t.unknown);
+        const sev = evaluateSeverity(code, precip, wind);
+
+        currentStops.push({
+          index: i,
+          pos,
+          distKm,
+          arrivalDate,
+          code,
+          cond,
+          temp,
+          wind,
+          precip,
+          sev,
+          originLabel,
+          destLabel
+        });
+      }
+
+      const banner = document.getElementById("oor-banner");
+      banner.classList.toggle("hidden", oorCount === 0);
+      if (oorCount > 0) {
+        banner.textContent = t.oorWarning(oorCount, n);
+      }
+
+      if (selectedStopIdx !== null && selectedStopIdx >= currentStops.length) {
+        selectedStopIdx = currentStops.length - 1;
+      }
+
+      renderMap();
+      renderTable();
+      renderPopup();
+    }
+
+    function formatPopupDate(d) {
+      const t = I18N[lang];
+      const wd = t.weekdaysLong[d.getDay()];
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${wd}, ${dd}.${mm}.${yyyy} ${hh}:${min}`;
+    }
+
+    function formatTableDate(d) {
+      const t = I18N[lang];
+      const wd = t.weekdaysShort[d.getDay()];
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${wd}, ${dd}.${mm}. ${hh}:${min}`;
+    }
+
+    function renderMap() {
+      const t = I18N[lang];
+      const preset = PRESETS[currentPresetIdx];
+      const polyPts = preset.path.map(p => `${p.x},${p.y}`).join(" ");
+      document.getElementById("route-casing").setAttribute("points", polyPts);
+      document.getElementById("route-main").setAttribute("points", polyPts);
+
+      let good = 0, caution = 0, bad = 0;
+      const g = document.getElementById("markers-layer");
+      g.innerHTML = "";
+
+      currentStops.forEach(stop => {
+        if (stop.sev.key === "GOOD") good++;
+        else if (stop.sev.key === "CAUTION") caution++;
+        else bad++;
+
+        const isSelected = stop.index === selectedStopIdx;
+        const isEnd = stop.index === 0 || stop.index === currentStops.length - 1;
+        const radius = isSelected ? 15 : (isEnd ? 13 : 11.5);
+
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        group.style.cursor = "pointer";
+        group.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectStop(stop.index);
+        });
+
+        if (isSelected) {
+          const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          halo.setAttribute("cx", stop.pos.x);
+          halo.setAttribute("cy", stop.pos.y);
+          halo.setAttribute("r", radius + 4);
+          halo.setAttribute("fill", "#1565c0");
+          halo.setAttribute("opacity", "0.28");
+          group.appendChild(halo);
+        }
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", stop.pos.x);
+        circle.setAttribute("cy", stop.pos.y);
+        circle.setAttribute("r", radius);
+        circle.setAttribute("fill", stop.sev.color);
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", "2.4");
+        group.appendChild(circle);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", stop.pos.x);
+        label.setAttribute("y", stop.pos.y + 4);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "12");
+        label.setAttribute("font-weight", "bold");
+        label.setAttribute("fill", stop.sev.textOnBadge);
+        label.textContent = String(stop.index + 1);
+        group.appendChild(label);
+
+        g.appendChild(group);
+      });
+
+      document.getElementById("leg-good").textContent = `${t.sevGood} (${good})`;
+      document.getElementById("leg-caution").textContent = `${t.sevCaution} (${caution})`;
+      document.getElementById("leg-bad").textContent = `${t.sevBad} (${bad})`;
+    }
+
+    function renderPopup() {
+      const t = I18N[lang];
+      const popup = document.getElementById("marker-popup");
+      if (selectedStopIdx === null || !currentStops[selectedStopIdx]) {
+        popup.classList.add("hidden");
+        return;
+      }
+      const s = currentStops[selectedStopIdx];
+      popup.classList.remove("hidden");
+      popup.style.borderColor = s.sev.color;
+
+      const total = currentStops.length;
+      document.getElementById("pop-role").textContent =
+        t.roleLabel(s.index, total, s.originLabel, s.destLabel);
+
+      const badge = document.getElementById("pop-badge");
+      badge.textContent = s.sev.label;
+      badge.style.background = s.sev.color;
+      badge.style.color = s.sev.textOnBadge;
+
+      document.getElementById("pop-time").textContent = formatPopupDate(s.arrivalDate);
+      document.getElementById("pop-cond").textContent = `${t.weatherPrefix}: ${s.cond}`;
+
+      const tempTxt = s.temp === null ? "–" : `${fmtNum(s.temp)} °C`;
+      const windTxt = s.wind === null ? "–" : `${fmtNum(s.wind)} km/h`;
+      const precTxt = s.precip === null ? "–" : `${fmtNum(s.precip)} mm`;
+      document.getElementById("pop-metrics").textContent =
+        `${t.tempPrefix}: ${tempTxt}  •  ${t.windPrefix}: ${windTxt}  •  ${t.precipPrefix}: ${precTxt}`;
+      document.getElementById("pop-km").textContent = t.kmOfRoute(fmtNum(s.distKm));
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("timeline-tbody");
+      tbody.innerHTML = "";
+
+      currentStops.forEach(s => {
+        const tr = document.createElement("tr");
+        const isSel = s.index === selectedStopIdx;
+        tr.style.background = s.sev.rowBg;
+        tr.style.color = "#1c1b1f";
+        tr.style.cursor = "pointer";
+        tr.className = "border-b transition";
+        tr.style.borderColor = isSel ? "#1565c0" : "#e0e0e0";
+        if (isSel) {
+          tr.style.outline = "2px solid #1565c0";
+          tr.style.outlineOffset = "-2px";
+        }
+        tr.onclick = () => selectStop(s.index === selectedStopIdx ? null : s.index);
+
+        const coordsTxt = `${s.pos.lat.toFixed(4)}, ${s.pos.lon.toFixed(4)}`;
+        const tempTxt = s.temp === null ? "–" : `${fmtNum(s.temp)} °C`;
+        const windTxt = s.wind === null ? "–" : `${fmtNum(s.wind)} km/h`;
+        const precTxt = s.precip === null ? "–" : `${fmtNum(s.precip)} mm`;
+
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 whitespace-nowrap font-medium">
+            <span class="font-bold" style="color:#455a64;">#${s.index + 1}</span>
+            ${formatTableDate(s.arrivalDate)}
+          </td>
+          <td class="py-2 px-2 whitespace-nowrap font-semibold">${fmtNum(s.distKm)} km</td>
+          <td class="py-2 px-2 whitespace-nowrap font-mono" style="color:#455a64;">${coordsTxt}</td>
+          <td class="py-2 px-2 whitespace-nowrap">
+            <div class="flex items-center gap-1.5">
+              <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.sev.color};"></span>
+              <div>
+                <div class="font-semibold leading-tight">${s.cond}</div>
+                <div class="text-xs leading-tight" style="color:#455a64;">${s.sev.label}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-2 px-2 whitespace-nowrap">${tempTxt}</td>
+          <td class="py-2 px-2 whitespace-nowrap">${windTxt}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap">${precTxt}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function selectStop(idx) {
+      selectedStopIdx = idx;
+      renderMap();
+      renderTable();
+      renderPopup();
+    }
+
+    function clearSelection() {
+      selectStop(null);
+    }
+
+    function selectPreset(idx) {
+      currentPresetIdx = idx;
+      const p = PRESETS[idx];
+      document.getElementById("origin-field").value = lang === "de" ? p.originDe : p.originEn;
+      document.getElementById("dest-field").value = lang === "de" ? p.destDe : p.destEn;
+      selectedStopIdx = Math.min(2, p.path.length - 1);
+      recomputeStops();
+    }
+
+    function swapLocations() {
+      const o = document.getElementById("origin-field");
+      const d = document.getElementById("dest-field");
+      const tmp = o.value;
+      o.value = d.value;
+      d.value = tmp;
+      PRESETS[currentPresetIdx].path.reverse();
+      PRESETS[currentPresetIdx].weatherSamples.reverse();
+      recomputeStops();
+    }
+
+    function onRouteInputsEdited() {
+      recomputeStops();
+    }
+
+    function onSliderChange(val) {
+      document.getElementById("sample-count-label").textContent = val;
+      recomputeStops();
+    }
+
+    function toggleGoogleKey() {
+      const on = document.getElementById("google-toggle").checked;
+      document.getElementById("google-key-box").classList.toggle("hidden", !on);
+      recomputeStops();
+    }
+
+    function resetDeparture() {
+      document.getElementById("dep-date").value = "2026-12-06";
+      document.getElementById("dep-time").value = "18:00";
+      recomputeStops();
+    }
+
+    function triggerCalculate() {
+      recomputeStops();
+      if (viewMode === "input") {
+        setViewMode("results");
+      }
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const pInput = document.getElementById("phone-input");
+      const pResults = document.getElementById("phone-results");
+
+      pInput.classList.toggle("hidden", mode === "results");
+      pResults.classList.toggle("hidden", mode === "input");
+
+      ["results", "input", "both"].forEach(id => {
+        const btn = document.getElementById(`tab-${id}`);
+        if (!btn) return;
+        const active = id === mode;
+        btn.style.background = active ? "var(--primary)" : "transparent";
+        btn.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
+      });
+    }
+
+    // Boot in English
+    setViewMode(viewMode);
+    applyStaticTranslations();
+    recomputeStops();
+  </script>
+</body>
+</html>

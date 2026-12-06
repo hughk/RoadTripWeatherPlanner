@@ -1,0 +1,451 @@
+package de.osm.roadtripweather.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.osm.roadtripweather.domain.AppLanguage
+import de.osm.roadtripweather.domain.AppStrings
+import de.osm.roadtripweather.domain.RouteWeatherStop
+import de.osm.roadtripweather.domain.Severity
+import de.osm.roadtripweather.domain.TripWeatherPlan
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.infowindow.InfoWindow
+
+/**
+ * Interactive OpenStreetMap view powered by osmdroid inside Jetpack Compose.
+ * Renders the driving route polyline, severity-colored numbered markers, and localized tap popups.
+ */
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+fun OsmRouteMapView(
+  plan: TripWeatherPlan,
+  language: AppLanguage,
+  selectedStopIndex: Int?,
+  recenterTrigger: Int,
+  onSelectStop: (Int?) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val lifecycleOwner = LocalLifecycleOwner.current
+  var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+  var markersRef by remember { mutableStateOf<List<Marker>>(emptyList()) }
+  var lastRenderedPlan by remember { mutableStateOf<TripWeatherPlan?>(null) }
+  var lastRenderedLang by remember { mutableStateOf<AppLanguage?>(null) }
+  var lastHandledRecenter by remember { mutableIntStateOf(0) }
+
+  DisposableEffect(lifecycleOwner, mapViewRef) {
+    val map = mapViewRef
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_RESUME -> map?.onResume()
+        Lifecycle.Event.ON_PAUSE -> map?.onPause()
+        else -> Unit
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+      map?.let {
+        InfoWindow.closeAllInfoWindowsOn(it)
+        it.onDetach()
+      }
+    }
+  }
+
+  // Pan and open InfoWindow when user selects a row from the timeline table
+  LaunchedEffect(selectedStopIndex, markersRef, mapViewRef, language) {
+    val map = mapViewRef ?: return@LaunchedEffect
+    if (selectedStopIndex == null) {
+      InfoWindow.closeAllInfoWindowsOn(map)
+      map.invalidate()
+      return@LaunchedEffect
+    }
+    val marker = markersRef.getOrNull(selectedStopIndex) ?: return@LaunchedEffect
+    InfoWindow.closeAllInfoWindowsOn(map)
+    marker.showInfoWindow()
+    map.controller.animateTo(marker.position)
+    map.invalidate()
+  }
+
+  // Re-fit full route when user taps the "Ganze Route / Fit Route" button
+  LaunchedEffect(recenterTrigger, mapViewRef, plan) {
+    if (recenterTrigger > lastHandledRecenter) {
+      lastHandledRecenter = recenterTrigger
+      mapViewRef?.let { fitRouteBounds(it, plan) }
+    }
+  }
+
+  AndroidView(
+    modifier = modifier,
+    factory = { context ->
+      MapView(context).apply {
+        setTileSource(TileSourceFactory.MAPNIK)
+        setMultiTouchControls(true)
+        zoomController.setVisibility(CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT)
+        minZoomLevel = 4.0
+        maxZoomLevel = 19.0
+        isTilesScaledToDpi = true
+
+        setOnTouchListener { v, event ->
+          when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_POINTER_DOWN -> v.parent?.requestDisallowInterceptTouchEvent(true)
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> v.parent?.requestDisallowInterceptTouchEvent(false)
+          }
+          false
+        }
+        mapViewRef = this
+      }
+    },
+    update = { mapView ->
+      val isNewPlan = lastRenderedPlan !== plan
+      val isLangSwitch = lastRenderedLang != language
+      if (isNewPlan || isLangSwitch) {
+        lastRenderedPlan = plan
+        lastRenderedLang = language
+        markersRef = populateMapOverlays(
+          mapView = mapView,
+          plan = plan,
+          language = language,
+          onSelectStop = onSelectStop,
+        )
+        if (isNewPlan) {
+          mapView.post {
+            fitRouteBounds(mapView, plan)
+          }
+        } else if (selectedStopIndex != null) {
+          markersRef.getOrNull(selectedStopIndex)?.showInfoWindow()
+        }
+      }
+    },
+  )
+}
+
+private fun populateMapOverlays(
+  mapView: MapView,
+  plan: TripWeatherPlan,
+  language: AppLanguage,
+  onSelectStop: (Int?) -> Unit,
+): List<Marker> {
+  val context = mapView.context
+  val strings = AppStrings.forLanguage(language)
+  InfoWindow.closeAllInfoWindowsOn(mapView)
+  mapView.overlays.clear()
+
+  val tapEventsOverlay = MapEventsOverlay(
+    object : MapEventsReceiver {
+      override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+        InfoWindow.closeAllInfoWindowsOn(mapView)
+        onSelectStop(null)
+        mapView.invalidate()
+        return true
+      }
+
+      override fun longPressHelper(p: GeoPoint?): Boolean = false
+    }
+  )
+  mapView.overlays.add(tapEventsOverlay)
+
+  val routeGeoPoints = plan.route.points.map { GeoPoint(it.lat, it.lon) }
+  if (routeGeoPoints.size >= 2) {
+    val casingLine = Polyline(mapView).apply {
+      setPoints(routeGeoPoints)
+      outlinePaint.color = Color.parseColor("#0D47A1")
+      outlinePaint.strokeWidth = dpToPxF(context, 7.5f)
+      outlinePaint.strokeCap = Paint.Cap.ROUND
+      outlinePaint.strokeJoin = Paint.Join.ROUND
+      outlinePaint.isAntiAlias = true
+      infoWindow = null
+    }
+    val mainLine = Polyline(mapView).apply {
+      setPoints(routeGeoPoints)
+      outlinePaint.color = Color.parseColor("#1E88E5")
+      outlinePaint.strokeWidth = dpToPxF(context, 4.5f)
+      outlinePaint.strokeCap = Paint.Cap.ROUND
+      outlinePaint.strokeJoin = Paint.Join.ROUND
+      outlinePaint.isAntiAlias = true
+      infoWindow = null
+    }
+    mapView.overlays.add(casingLine)
+    mapView.overlays.add(mainLine)
+  }
+
+  val totalStops = plan.stops.size
+  val createdMarkers = plan.stops.map { stop ->
+    val idx = stop.point.index
+    val roleLabel = strings.markerRoleLabel(
+      index = idx,
+      totalStops = totalStops,
+      originName = plan.origin.displayName,
+      destName = plan.destination.displayName,
+    )
+
+    Marker(mapView).apply {
+      position = GeoPoint(stop.point.location.lat, stop.point.location.lon)
+      setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+      icon = createSeverityMarkerDrawable(
+        context = context,
+        severity = stop.weather.severity,
+        numberLabel = (idx + 1).toString(),
+        isEndpoint = idx == 0 || idx == totalStops - 1,
+      )
+      title = roleLabel
+      infoWindow = StopPopupInfoWindow(
+        mapView = mapView,
+        stop = stop,
+        roleLabel = roleLabel,
+        language = language,
+      )
+      setOnMarkerClickListener { clickedMarker, map ->
+        InfoWindow.closeAllInfoWindowsOn(map)
+        clickedMarker.showInfoWindow()
+        map.controller.animateTo(clickedMarker.position)
+        onSelectStop(idx)
+        true
+      }
+    }
+  }
+
+  mapView.overlays.addAll(createdMarkers)
+  mapView.invalidate()
+  return createdMarkers
+}
+
+private fun fitRouteBounds(mapView: MapView, plan: TripWeatherPlan) {
+  val allPoints = plan.route.points.map { GeoPoint(it.lat, it.lon) }
+  if (allPoints.isEmpty()) return
+
+  val bbox = BoundingBox.fromGeoPoints(allPoints)
+  val latSpan = bbox.latNorth - bbox.latSouth
+  val lonSpan = bbox.lonEast - bbox.lonWest
+
+  if (latSpan < 1e-4 && lonSpan < 1e-4) {
+    mapView.controller.setZoom(13.0)
+    mapView.controller.setCenter(allPoints.first())
+  } else {
+    val paddingPx = dpToPx(mapView.context, 42f)
+    runCatching {
+      mapView.zoomToBoundingBox(bbox, true, paddingPx)
+    }.onFailure {
+      mapView.controller.setZoom(7.0)
+      mapView.controller.setCenter(allPoints.first())
+    }
+  }
+}
+
+private fun createSeverityMarkerDrawable(
+  context: Context,
+  severity: Severity,
+  numberLabel: String,
+  isEndpoint: Boolean,
+): BitmapDrawable {
+  val diameterDp = if (isEndpoint) 32f else 27f
+  val sizePx = dpToPx(context, diameterDp).coerceAtLeast(24)
+  val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+  val canvas = Canvas(bitmap)
+
+  val cx = sizePx / 2f
+  val cy = sizePx / 2f
+  val outerRadius = sizePx / 2f - dpToPxF(context, 1.5f)
+
+  val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = Color.argb(65, 0, 0, 0)
+    style = Paint.Style.FILL
+  }
+  canvas.drawCircle(cx, cy + dpToPxF(context, 1.0f), outerRadius, shadowPaint)
+
+  val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = Color.WHITE
+    style = Paint.Style.FILL
+  }
+  canvas.drawCircle(cx, cy, outerRadius, borderPaint)
+
+  val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = severity.colorArgb
+    style = Paint.Style.FILL
+  }
+  val innerRadius = outerRadius - dpToPxF(context, if (isEndpoint) 2.8f else 2.2f)
+  canvas.drawCircle(cx, cy, innerRadius, fillPaint)
+
+  val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = if (severity == Severity.CAUTION) Color.parseColor("#1B1B1B") else Color.WHITE
+    textSize = dpToPxF(context, if (numberLabel.length >= 2) 10.5f else 11.5f)
+    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    textAlign = Paint.Align.CENTER
+  }
+  val textY = cy - (textPaint.descent() + textPaint.ascent()) / 2f
+  canvas.drawText(numberLabel, cx, textY, textPaint)
+
+  return BitmapDrawable(context.resources, bitmap)
+}
+
+private class StopPopupInfoWindow(
+  mapView: MapView,
+  stop: RouteWeatherStop,
+  roleLabel: String,
+  language: AppLanguage,
+) : InfoWindow(buildPopupView(mapView.context, stop, roleLabel, language), mapView) {
+
+  init {
+    mView.setOnClickListener { close() }
+  }
+
+  override fun onOpen(item: Any?) = Unit
+  override fun onClose() = Unit
+
+  companion object {
+    private fun buildPopupView(
+      context: Context,
+      stop: RouteWeatherStop,
+      roleLabel: String,
+      language: AppLanguage,
+    ): LinearLayout {
+      val strings = AppStrings.forLanguage(language)
+      val padH = dpToPx(context, 12f)
+      val padV = dpToPx(context, 10f)
+
+      val bgDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dpToPxF(context, 12f)
+        setColor(Color.WHITE)
+        setStroke(dpToPx(context, 2f), stop.weather.severity.colorArgb)
+      }
+
+      return LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = bgDrawable
+        elevation = dpToPxF(context, 6f)
+        setPadding(padH, padV, padH, padV)
+        layoutParams = ViewGroup.LayoutParams(
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+
+        val headerRow = LinearLayout(context).apply {
+          orientation = LinearLayout.HORIZONTAL
+          gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val roleView = TextView(context).apply {
+          text = roleLabel
+          setTextColor(Color.parseColor("#1C1B1F"))
+          setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+          setTypeface(typeface, Typeface.BOLD)
+          setPadding(0, 0, dpToPx(context, 8f), 0)
+        }
+
+        val badgeBg = GradientDrawable().apply {
+          shape = GradientDrawable.RECTANGLE
+          cornerRadius = dpToPxF(context, 8f)
+          setColor(stop.weather.severity.colorArgb)
+        }
+        val badgeView = TextView(context).apply {
+          text = stop.weather.severity.label(language)
+          val badgeTextColor =
+            if (stop.weather.severity == Severity.CAUTION) Color.parseColor("#1C1B1F") else Color.WHITE
+          setTextColor(badgeTextColor)
+          setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+          setTypeface(typeface, Typeface.BOLD)
+          background = badgeBg
+          setPadding(dpToPx(context, 7f), dpToPx(context, 2f), dpToPx(context, 7f), dpToPx(context, 2f))
+        }
+
+        headerRow.addView(roleView)
+        headerRow.addView(badgeView)
+        addView(headerRow)
+
+        addView(
+          TextView(context).apply {
+            text = FormattingUtils.formatPopupArrival(stop.point.arrivalTime, language)
+            setTextColor(Color.parseColor("#37474F"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dpToPx(context, 4f), 0, dpToPx(context, 2f))
+          }
+        )
+
+        addView(
+          TextView(context).apply {
+            text = "${strings.popupWeatherPrefix}: ${stop.weather.localizedCondition(language)}"
+            setTextColor(Color.parseColor("#1C1B1F"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+          }
+        )
+
+        val metricsLine = buildString {
+          append("${strings.popupTempPrefix}: ")
+          append(FormattingUtils.formatTemperature(stop.weather.temperatureC, language))
+          append("  •  ${strings.popupWindPrefix}: ")
+          append(FormattingUtils.formatWind(stop.weather.windSpeedKmh, language))
+          append("\n${strings.popupPrecipPrefix}: ")
+          append(FormattingUtils.formatPrecipitation(stop.weather.precipitationMm, language))
+        }
+        addView(
+          TextView(context).apply {
+            text = metricsLine
+            setTextColor(Color.parseColor("#455A64"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, dpToPx(context, 2f), 0, dpToPx(context, 4f))
+          }
+        )
+
+        addView(
+          TextView(context).apply {
+            text = FormattingUtils.formatPopupRouteKm(stop.point.distanceKm, language)
+            setTextColor(Color.parseColor("#0D47A1"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTypeface(typeface, Typeface.BOLD)
+          }
+        )
+      }
+    }
+  }
+}
+
+private fun dpToPx(context: Context, dp: Float): Int =
+  TypedValue.applyDimension(
+    TypedValue.COMPLEX_UNIT_DIP,
+    dp,
+    context.resources.displayMetrics,
+  ).toInt()
+
+private fun dpToPxF(context: Context, dp: Float): Float =
+  TypedValue.applyDimension(
+    TypedValue.COMPLEX_UNIT_DIP,
+    dp,
+    context.resources.displayMetrics,
+  )
