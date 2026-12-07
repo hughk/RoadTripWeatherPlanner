@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Required for Nominatim, Open-Meteo, OSRM/Google Directions, and OSM map tiles -->
+    <!-- Required for Nominatim, Photon, Open-Meteo, OSRM/Google Directions, and OSM map tiles -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Used to default the journey start field to the user's current location -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:name=".RoadTripWeatherApp"

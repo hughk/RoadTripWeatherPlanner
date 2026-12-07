@@ -1,6 +1,10 @@
 package de.osm.roadtripweather.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,19 +48,26 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.osm.roadtripweather.data.DeviceLocationProvider
+import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
+import de.osm.roadtripweather.domain.LatLon
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -65,27 +77,54 @@ import kotlin.math.roundToInt
 private data class RoutePreset(
   val labelDe: String,
   val labelEn: String,
-  val origin: String,
-  val destination: String,
+  val originAddress: String,
+  val destinationAddress: String,
 ) {
   fun label(language: AppLanguage): String =
     if (language == AppLanguage.DE) labelDe else labelEn
 }
 
-private val GERMAN_PRESETS = listOf(
-  RoutePreset("Berlin → München", "Berlin → Munich", "Berlin", "München"),
-  RoutePreset("Hamburg → Köln", "Hamburg → Cologne", "Hamburg", "Köln"),
-  RoutePreset("Frankfurt → Dresden", "Frankfurt → Dresden", "Frankfurt am Main", "Dresden"),
-  RoutePreset("Stuttgart → Rostock", "Stuttgart → Rostock", "Stuttgart", "Rostock"),
+private val ADDRESS_PRESETS = listOf(
+  RoutePreset(
+    labelDe = "Brandenburger Tor → Marienplatz",
+    labelEn = "Brandenburg Gate → Marienplatz",
+    originAddress = "Pariser Platz 1, 10117 Berlin",
+    destinationAddress = "Marienplatz 1, 80331 München",
+  ),
+  RoutePreset(
+    labelDe = "Elbphilharmonie → Kölner Dom",
+    labelEn = "Elbphilharmonie → Cologne Cathedral",
+    originAddress = "Platz der Deutschen Einheit 4, 20457 Hamburg",
+    destinationAddress = "Domkloster 4, 50667 Köln",
+  ),
+  RoutePreset(
+    labelDe = "Römerberg Frankfurt → Frauenkirche",
+    labelEn = "Römerberg Frankfurt → Frauenkirche",
+    originAddress = "Römerberg 23, 60311 Frankfurt am Main",
+    destinationAddress = "Neumarkt, 01067 Dresden",
+  ),
+  RoutePreset(
+    labelDe = "Schlossplatz Stuttgart → Rostock Hafen",
+    labelEn = "Schlossplatz Stuttgart → Rostock Port",
+    originAddress = "Schlossplatz, 70173 Stuttgart",
+    destinationAddress = "Stadthafen, 18057 Rostock",
+  ),
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun InputScreen(
   uiState: RoadTripUiState,
-  onLanguageChanged: (AppLanguage) -> Unit,
+  onOpenSettings: () -> Unit,
   onOriginChanged: (String) -> Unit,
+  onSelectOriginSuggestion: (AddressSuggestion) -> Unit,
+  onClearOriginSuggestions: () -> Unit,
   onDestinationChanged: (String) -> Unit,
+  onSelectDestinationSuggestion: (AddressSuggestion) -> Unit,
+  onClearDestinationSuggestions: () -> Unit,
+  onStartLocatingOrigin: () -> Unit,
+  onMarkInitialLocationAttempted: () -> Unit,
+  onCurrentLocationResolved: (LatLon?) -> Unit,
   onSwapLocations: () -> Unit,
   onApplyPreset: (String, String) -> Unit,
   onDateSelected: (LocalDate) -> Unit,
@@ -97,11 +136,55 @@ fun InputScreen(
   onDismissError: () -> Unit,
   onPlanTrip: () -> Unit,
 ) {
+  val context = LocalContext.current
+  val coroutineScope = rememberCoroutineScope()
   val strings = uiState.strings
   val lang = uiState.language
+
   var showDateDialog by rememberSaveable { mutableStateOf(false) }
   var showTimeDialog by rememberSaveable { mutableStateOf(false) }
   var showApiKeyPlain by rememberSaveable { mutableStateOf(false) }
+
+  val permissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestMultiplePermissions(),
+  ) { grants ->
+    val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+      grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+    if (granted) {
+      onStartLocatingOrigin()
+      coroutineScope.launch {
+        val fix = DeviceLocationProvider.getCurrentLatLon(context)
+        onCurrentLocationResolved(fix)
+      }
+    } else {
+      onCurrentLocationResolved(null)
+    }
+  }
+
+  fun requestCurrentLocation() {
+    if (DeviceLocationProvider.hasLocationPermission(context)) {
+      onStartLocatingOrigin()
+      coroutineScope.launch {
+        val fix = DeviceLocationProvider.getCurrentLatLon(context)
+        onCurrentLocationResolved(fix)
+      }
+    } else {
+      permissionLauncher.launch(
+        arrayOf(
+          Manifest.permission.ACCESS_FINE_LOCATION,
+          Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+      )
+    }
+  }
+
+  // Default Start to Current Location automatically on initial app launch
+  LaunchedEffect(uiState.initialLocationAttempted) {
+    if (!uiState.initialLocationAttempted) {
+      onMarkInitialLocationAttempted()
+      requestCurrentLocation()
+    }
+  }
 
   Scaffold(
     topBar = {
@@ -125,10 +208,9 @@ fun InputScreen(
           }
         },
         actions = {
-          LanguageTogglePill(
-            currentLanguage = lang,
-            onSelectLanguage = onLanguageChanged,
-            modifier = Modifier.padding(end = 10.dp),
+          SettingsActionButton(
+            contentDescription = strings.settingsContentDesc,
+            onClick = onOpenSettings,
           )
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -179,7 +261,7 @@ fun InputScreen(
         }
       }
 
-      // 1. Origin & Destination Card
+      // 1. Start & End Addresses Card
       Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -200,7 +282,14 @@ fun InputScreen(
               text = strings.sectionRoute,
               style = MaterialTheme.typography.titleMedium,
               fontWeight = FontWeight.SemiBold,
+              modifier = Modifier.weight(1f),
             )
+            TextButton(
+              onClick = { requestCurrentLocation() },
+              enabled = !uiState.isLoading && !uiState.isLocatingOrigin,
+            ) {
+              Text(strings.useCurrentLocationButton)
+            }
             TextButton(
               onClick = onSwapLocations,
               enabled = !uiState.isLoading,
@@ -209,27 +298,66 @@ fun InputScreen(
             }
           }
 
-          OutlinedTextField(
-            value = uiState.originInput,
-            onValueChange = onOriginChanged,
-            label = { Text(strings.originLabel) },
-            placeholder = { Text(strings.originPlaceholder) },
-            singleLine = true,
-            enabled = !uiState.isLoading,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-          )
+          if (uiState.isLocatingOrigin) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+              )
+              Text(
+                text = strings.locatingCurrentAddress,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
+          } else if (uiState.locationHintMessage != null && uiState.originInput.isBlank()) {
+            Text(
+              text = uiState.locationHintMessage,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
 
-          OutlinedTextField(
-            value = uiState.destinationInput,
-            onValueChange = onDestinationChanged,
-            label = { Text(strings.destinationLabel) },
-            placeholder = { Text(strings.destinationPlaceholder) },
-            singleLine = true,
-            enabled = !uiState.isLoading,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
-          )
+          // Start Address Field + Live OSM Suggestions
+          Column {
+            OutlinedTextField(
+              value = uiState.originInput,
+              onValueChange = onOriginChanged,
+              label = { Text(strings.originLabel) },
+              placeholder = { Text(strings.originPlaceholder) },
+              singleLine = true,
+              enabled = !uiState.isLoading,
+              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+              modifier = Modifier.fillMaxWidth(),
+            )
+            AddressSuggestionList(
+              suggestions = uiState.originSuggestions,
+              onSelect = onSelectOriginSuggestion,
+              onDismiss = onClearOriginSuggestions,
+            )
+          }
+
+          // Destination Address Field + Live OSM Suggestions
+          Column {
+            OutlinedTextField(
+              value = uiState.destinationInput,
+              onValueChange = onDestinationChanged,
+              label = { Text(strings.destinationLabel) },
+              placeholder = { Text(strings.destinationPlaceholder) },
+              singleLine = true,
+              enabled = !uiState.isLoading,
+              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+              modifier = Modifier.fillMaxWidth(),
+            )
+            AddressSuggestionList(
+              suggestions = uiState.destinationSuggestions,
+              onSelect = onSelectDestinationSuggestion,
+              onDismiss = onClearDestinationSuggestions,
+            )
+          }
 
           Text(
             text = strings.quickSelectLabel,
@@ -242,9 +370,9 @@ fun InputScreen(
               .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            GERMAN_PRESETS.forEach { preset ->
+            ADDRESS_PRESETS.forEach { preset ->
               AssistChip(
-                onClick = { onApplyPreset(preset.origin, preset.destination) },
+                onClick = { onApplyPreset(preset.originAddress, preset.destinationAddress) },
                 enabled = !uiState.isLoading,
                 label = { Text(preset.label(lang)) },
               )
@@ -510,5 +638,63 @@ fun InputScreen(
         }
       },
     )
+  }
+}
+
+@Composable
+private fun AddressSuggestionList(
+  suggestions: List<AddressSuggestion>,
+  onSelect: (AddressSuggestion) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  if (suggestions.isEmpty()) return
+
+  Surface(
+    tonalElevation = 3.dp,
+    shadowElevation = 3.dp,
+    shape = MaterialTheme.shapes.medium,
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(top = 4.dp),
+  ) {
+    Column {
+      suggestions.forEachIndexed { idx, item ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelect(item) }
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = item.primaryText,
+              style = MaterialTheme.typography.bodyMedium,
+              fontWeight = FontWeight.Medium,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            if (item.secondaryText.isNotBlank()) {
+              Text(
+                text = item.secondaryText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+          if (idx == 0) {
+            TextButton(onClick = onDismiss) {
+              Text("✕")
+            }
+          }
+        }
+        if (idx < suggestions.lastIndex) {
+          HorizontalDivider()
+        }
+      }
+    }
   }
 }

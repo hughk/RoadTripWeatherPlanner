@@ -1,91 +1,41 @@
-# Road Trip Weather Planner (Android • OSM • EN / DE) — `v.001`
+# Road Trip Weather Planner (Android • OSM • EN / DE) — `v.002`
 
-A complete native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, and **osmdroid** that plans a road trip in Germany and displays the **projected hourly weather along the route at the estimated hour you pass through each checkpoint**. All default data sources are free and require **no API key**.
-
-Includes **bilingual English (`EN`) & German (`DE`) support** — automatically matching the device locale on launch and switchable anytime via the in-app **`DE | EN`** toggle in the top app bar.
+A complete native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, and **osmdroid** that plans a door-to-door drive in Germany and displays the **projected hourly weather along the route at the estimated hour you pass through each area**. All default data sources are free and require **no API key**.
 
 ---
 
-## Features & Prototype Parity
+## What's New in `v.002`
 
-1. **Geocoding**
-   - Accepts plain place names (e.g. `Berlin`, `Munich` / `München`) or literal coordinates (`52.52,13.405`).
-   - Queries **Nominatim (OpenStreetMap)** first (`countrycodes=de`) with a descriptive `User-Agent` header and ~1 s request throttling.
-   - Automatically falls back to the **Open-Meteo Geocoding API** (`count=1`) when Nominatim returns no results.
-
-2. **Routing**
-   - Default keyless routing via the public **OSRM server** (`overview=full&geometries=geojson`), converting GeoJSON `[lon, lat]` coordinates to `(lat, lon)`.
-   - **Optional Google Maps Directions mode**: toggleable on the input screen with a user-supplied API key (decodes `overview_polyline` and sums `legs` for distance and duration).
-
-3. **Even Distance Sampling & Arrival Time Projection**
-   - Computes cumulative **Haversine** distances along the route polyline and samples `N` evenly spaced points (`step = total_distance / (N - 1)`).
-   - Projects arrival time at each checkpoint as `departure_time + fraction * total_driving_duration`.
-
-4. **Single Batched Weather Forecast**
-   - Sends **one single batched request** with comma-separated latitudes and longitudes to **Open-Meteo** (`hourly=temperature_2m,precipitation,wind_speed_10m,weather_code&timezone=Europe/Berlin&forecast_days=16`).
-   - Picks the nearest hourly slot in `Europe/Berlin` (clamped to available range) and warns with `no data` / `keine Daten` if points fall outside the ~16-day forecast horizon.
-
-5. **Severity Classification & Bilingual WMO Labels**
-   - **Bad / Schlecht (`#c62828`, row `#ffebee`)**: WMO `weather_code` in `51–99` **OR** `precipitation > 0.5 mm`.
-   - **Caution / Vorsicht (`#f9a825`, row `#fffde7`)**: WMO `weather_code` in `{1, 2, 3, 45, 48}` **OR** `wind > 30 km/h`.
-   - **Good / Gut (`#2e7d32`)**: everything else.
-   - Switching `DE | EN` on the results screen immediately translates all UI labels, WMO weather descriptions, marker popups, and table columns without re-fetching network data.
+1. **Full Street-Address Entry & Live OSM Autocomplete**
+   - Enter full street addresses, house numbers, postcodes, landmarks/POIs, or town names for both journey start and end (e.g. `Pariser Platz 1, 10117 Berlin` → `Marienplatz 1, 80331 München`).
+   - Live debounced address suggestions powered by **Komoot Photon (OSM)** (`bbox` Germany) + structured **Nominatim (`addressdetails=1`)** forward geocoding.
+2. **Start Defaults to Current Location**
+   - Automatically detects the device's current GPS/network location on startup (`DeviceLocationProvider`, no Google Play Services required) and reverse-geocodes it via OSM into your current street address / place name.
+   - Includes a 1-tap **`📍 Current Location` / `📍 Mein Standort`** button to re-fetch anytime.
+3. **Place Names & Nearest Place Names Replace Raw Coordinates**
+   - Raw `lat, lon` strings are completely replaced across the timeline table (**`Place / Near`** / **`Ort / Nähe`** column) and map marker popups (`Start • ...`, `#4 • near Bayreuth` / `bei Bayreuth`, `End • ...`).
+   - Intermediate highway checkpoints are reverse-geocoded concurrently via **Photon Reverse** (`radius=25 km`) with an offline 80-city `GermanPlacesCatalog` fallback so raw coordinates never appear.
+4. **Settings Page for Theme, Language & Distance Units (System Defaults)**
+   - **Appearance** (`System default` / `Light` / `Dark`), **Language** (`System default` / `English` / `Deutsch`), and **Distance units** (`System default` / `Kilometers (km)` / `Miles (mi)`) all default to your Android system settings and live on a dedicated **Settings** page (`⚙️` in the top app bar) rather than cluttering the main screens.
+   - Features hue-preserving Dark Mode OpenStreetMap tiles (`DARK_OSM_TILE_FILTER`), dark marker `InfoWindow` popups, and dark crimson/amber severity row tints (`#38181c` / `#332a11`).
 
 ---
 
-## Project Structure
+## Core Workflow & Prototype Parity
 
-```text
-RoadTripWeatherPlanner/
-├── settings.gradle.kts
-├── build.gradle.kts
-├── gradle/libs.versions.toml
-└── app/
-    ├── build.gradle.kts
-    └── src/
-        ├── main/
-        │   ├── AndroidManifest.xml          # INTERNET permission only + Application entry
-        │   ├── res/
-        │   │   ├── values/strings.xml       # English launcher name
-        │   │   └── values-de/strings.xml    # German launcher name
-        │   └── kotlin/de/osm/roadtripweather/
-        │       ├── RoadTripWeatherApp.kt    # osmdroid cacheDir & User-Agent initialization
-        │       ├── MainActivity.kt          # Compose root & navigation
-        │       ├── domain/
-        │       │   ├── Localization.kt      # AppLanguage (DE/EN) & centralized UI strings
-        │       │   ├── Models.kt            # Domain data classes, Severity colors & exceptions
-        │       │   ├── WeatherClassifier.kt # Bilingual WMO 0–99 descriptions & severity logic
-        │       │   └── GeometryUtils.kt     # Haversine, even route sampling & Google polyline decoder
-        │       ├── data/
-        │       │   ├── RoadTripApiClient.kt # OkHttp + kotlinx.serialization client
-        │       │   └── RoadTripPlannerRepository.kt
-        │       └── ui/
-        │           ├── RoadTripViewModel.kt # StateFlow ViewModel & language switching
-        │           ├── LanguageToggle.kt    # Segmented DE | EN TopAppBar pill
-        │           ├── InputScreen.kt       # Route inputs, presets, Date/Time pickers, Google toggle
-        │           ├── ResultsScreen.kt     # 60% OSM Map + 40% scrollable timeline table
-        │           ├── OsmRouteMapView.kt   # osmdroid MapView, polyline, numbered markers & popups
-        │           └── FormattingUtils.kt   # Locale-aware date, time, distance & unit formatting
-        └── test/kotlin/de/osm/roadtripweather/
-            └── RoadTripPlannerTest.kt       # Unit tests (DE/EN WMO, severity, Haversine, MockWebServer)
-```
+- **Routing**: Free public **OSRM** (`overview=full&geometries=geojson`) by default, plus optional **Google Maps Directions** mode (with user-supplied API key).
+- **Even Distance Sampling**: Haversine cumulative distances along the polyline (`step = total_distance / (N - 1)`) and proportional arrival-time projection (`departure + fraction * duration`).
+- **Single Batched Weather Call**: One comma-separated **Open-Meteo** request (`hourly=temperature_2m,precipitation,wind_speed_10m,weather_code&timezone=Europe/Berlin&forecast_days=16`).
+- **Severity Rules & Colors**:
+  - **Bad / Schlecht (`#c62828`, row `#ffebee`)**: WMO `weather_code` in `51–99` **OR** `precipitation > 0.5 mm`.
+  - **Caution / Vorsicht (`#f9a825`, row `#fffde7`)**: WMO `weather_code` in `{1, 2, 3, 45, 48}` **OR** `wind > 30 km/h`.
+  - **Good / Gut (`#2e7d32`)**: everything else.
+- **Bilingual (`EN` / `DE`)**: Auto-detects system language on startup with an instant **`DE | EN`** toggle in the `TopAppBar`.
+- **Interactive UI Preview**: Open [`docs/ui-mockup.html`](docs/ui-mockup.html) in any browser to explore the `v.002` screens interactively.
 
 ---
 
-## How to Build & Run
-
-### Prerequisites
-- **Android Studio** (Ladybug / Meerkat or newer) or **Android SDK** (`ANDROID_HOME` configured)
-- **JDK 17+** (compatible with JDK 17–25)
-- `minSdk = 26` (Android 8.0+), `compileSdk = 37`
-
-### 1. Android Studio
-1. Open Android Studio → **Open** → select the `RoadTripWeatherPlanner` folder.
-2. Let **Gradle Sync** finish.
-3. Select an emulator or physical Android device (API 26+ with internet access) and click **Run ▶**.
-
-### 2. Command Line
-Inside `RoadTripWeatherPlanner`:
+## Build & Run
 
 ```powershell
 # Windows PowerShell

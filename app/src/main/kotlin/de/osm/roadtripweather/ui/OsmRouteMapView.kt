@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
@@ -30,6 +32,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
+import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.RouteWeatherStop
 import de.osm.roadtripweather.domain.Severity
 import de.osm.roadtripweather.domain.TripWeatherPlan
@@ -45,14 +48,28 @@ import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.infowindow.InfoWindow
 
 /**
- * Interactive OpenStreetMap view powered by osmdroid inside Jetpack Compose.
- * Renders the driving route polyline, severity-colored numbered markers, and localized tap popups.
+ * Hue-preserving luminance-inverting color filter for OpenStreetMap Mapnik tiles in Dark Mode:
+ * turns bright backgrounds into sleek dark slate while keeping water dark blue, parks dark green,
+ * and highways warm amber.
  */
+private val DARK_OSM_TILE_FILTER = ColorMatrixColorFilter(
+  ColorMatrix(
+    floatArrayOf(
+       0.3311f, -1.0728f, -0.1083f, 0f, 242f,
+      -0.3189f, -0.4228f, -0.1083f, 0f, 242f,
+      -0.3189f, -1.0728f,  0.5417f, 0f, 242f,
+       0.0000f,  0.0000f,  0.0000f, 1f,   0f,
+    )
+  )
+)
+
 @SuppressLint("ClickableViewAccessibility")
 @Composable
 fun OsmRouteMapView(
   plan: TripWeatherPlan,
   language: AppLanguage,
+  distanceUnit: DistanceUnit,
+  isDarkTheme: Boolean,
   selectedStopIndex: Int?,
   recenterTrigger: Int,
   onSelectStop: (Int?) -> Unit,
@@ -63,6 +80,8 @@ fun OsmRouteMapView(
   var markersRef by remember { mutableStateOf<List<Marker>>(emptyList()) }
   var lastRenderedPlan by remember { mutableStateOf<TripWeatherPlan?>(null) }
   var lastRenderedLang by remember { mutableStateOf<AppLanguage?>(null) }
+  var lastRenderedUnit by remember { mutableStateOf<DistanceUnit?>(null) }
+  var lastRenderedDark by remember { mutableStateOf<Boolean?>(null) }
   var lastHandledRecenter by remember { mutableIntStateOf(0) }
 
   DisposableEffect(lifecycleOwner, mapViewRef) {
@@ -84,8 +103,7 @@ fun OsmRouteMapView(
     }
   }
 
-  // Pan and open InfoWindow when user selects a row from the timeline table
-  LaunchedEffect(selectedStopIndex, markersRef, mapViewRef, language) {
+  LaunchedEffect(selectedStopIndex, markersRef, mapViewRef, language, distanceUnit, isDarkTheme) {
     val map = mapViewRef ?: return@LaunchedEffect
     if (selectedStopIndex == null) {
       InfoWindow.closeAllInfoWindowsOn(map)
@@ -99,7 +117,6 @@ fun OsmRouteMapView(
     map.invalidate()
   }
 
-  // Re-fit full route when user taps the "Ganze Route / Fit Route" button
   LaunchedEffect(recenterTrigger, mapViewRef, plan) {
     if (recenterTrigger > lastHandledRecenter) {
       lastHandledRecenter = recenterTrigger
@@ -134,13 +151,25 @@ fun OsmRouteMapView(
     update = { mapView ->
       val isNewPlan = lastRenderedPlan !== plan
       val isLangSwitch = lastRenderedLang != language
-      if (isNewPlan || isLangSwitch) {
+      val isUnitSwitch = lastRenderedUnit != distanceUnit
+      val isThemeSwitch = lastRenderedDark != isDarkTheme
+
+      if (isThemeSwitch || isNewPlan) {
+        applyMapTileTheme(mapView, isDarkTheme)
+      }
+
+      if (isNewPlan || isLangSwitch || isUnitSwitch || isThemeSwitch) {
         lastRenderedPlan = plan
         lastRenderedLang = language
+        lastRenderedUnit = distanceUnit
+        lastRenderedDark = isDarkTheme
+
         markersRef = populateMapOverlays(
           mapView = mapView,
           plan = plan,
           language = language,
+          distanceUnit = distanceUnit,
+          isDarkTheme = isDarkTheme,
           onSelectStop = onSelectStop,
         )
         if (isNewPlan) {
@@ -155,10 +184,27 @@ fun OsmRouteMapView(
   )
 }
 
+private fun applyMapTileTheme(mapView: MapView, isDarkTheme: Boolean) {
+  val tilesOverlay = mapView.overlayManager.tilesOverlay
+  if (isDarkTheme) {
+    tilesOverlay.setColorFilter(DARK_OSM_TILE_FILTER)
+    tilesOverlay.loadingBackgroundColor = Color.parseColor("#14191E")
+    tilesOverlay.loadingLineColor = Color.parseColor("#262E36")
+    mapView.setBackgroundColor(Color.parseColor("#14191E"))
+  } else {
+    tilesOverlay.setColorFilter(null)
+    tilesOverlay.loadingBackgroundColor = Color.parseColor("#E8ECEF")
+    tilesOverlay.loadingLineColor = Color.parseColor("#D0D7DE")
+    mapView.setBackgroundColor(Color.parseColor("#E8ECEF"))
+  }
+}
+
 private fun populateMapOverlays(
   mapView: MapView,
   plan: TripWeatherPlan,
   language: AppLanguage,
+  distanceUnit: DistanceUnit,
+  isDarkTheme: Boolean,
   onSelectStop: (Int?) -> Unit,
 ): List<Marker> {
   val context = mapView.context
@@ -182,9 +228,12 @@ private fun populateMapOverlays(
 
   val routeGeoPoints = plan.route.points.map { GeoPoint(it.lat, it.lon) }
   if (routeGeoPoints.size >= 2) {
+    val casingColor = if (isDarkTheme) Color.parseColor("#082E66") else Color.parseColor("#0D47A1")
+    val mainRouteColor = if (isDarkTheme) Color.parseColor("#4FC3F7") else Color.parseColor("#1E88E5")
+
     val casingLine = Polyline(mapView).apply {
       setPoints(routeGeoPoints)
-      outlinePaint.color = Color.parseColor("#0D47A1")
+      outlinePaint.color = casingColor
       outlinePaint.strokeWidth = dpToPxF(context, 7.5f)
       outlinePaint.strokeCap = Paint.Cap.ROUND
       outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -193,7 +242,7 @@ private fun populateMapOverlays(
     }
     val mainLine = Polyline(mapView).apply {
       setPoints(routeGeoPoints)
-      outlinePaint.color = Color.parseColor("#1E88E5")
+      outlinePaint.color = mainRouteColor
       outlinePaint.strokeWidth = dpToPxF(context, 4.5f)
       outlinePaint.strokeCap = Paint.Cap.ROUND
       outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -207,11 +256,11 @@ private fun populateMapOverlays(
   val totalStops = plan.stops.size
   val createdMarkers = plan.stops.map { stop ->
     val idx = stop.point.index
+    val placeLabel = stop.localizedPlaceName(language)
     val roleLabel = strings.markerRoleLabel(
       index = idx,
       totalStops = totalStops,
-      originName = plan.origin.displayName,
-      destName = plan.destination.displayName,
+      placeLabel = placeLabel,
     )
 
     Marker(mapView).apply {
@@ -222,6 +271,7 @@ private fun populateMapOverlays(
         severity = stop.weather.severity,
         numberLabel = (idx + 1).toString(),
         isEndpoint = idx == 0 || idx == totalStops - 1,
+        isDarkTheme = isDarkTheme,
       )
       title = roleLabel
       infoWindow = StopPopupInfoWindow(
@@ -229,6 +279,8 @@ private fun populateMapOverlays(
         stop = stop,
         roleLabel = roleLabel,
         language = language,
+        distanceUnit = distanceUnit,
+        isDarkTheme = isDarkTheme,
       )
       setOnMarkerClickListener { clickedMarker, map ->
         InfoWindow.closeAllInfoWindowsOn(map)
@@ -272,6 +324,7 @@ private fun createSeverityMarkerDrawable(
   severity: Severity,
   numberLabel: String,
   isEndpoint: Boolean,
+  isDarkTheme: Boolean,
 ): BitmapDrawable {
   val diameterDp = if (isEndpoint) 32f else 27f
   val sizePx = dpToPx(context, diameterDp).coerceAtLeast(24)
@@ -283,13 +336,13 @@ private fun createSeverityMarkerDrawable(
   val outerRadius = sizePx / 2f - dpToPxF(context, 1.5f)
 
   val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = Color.argb(65, 0, 0, 0)
+    color = Color.argb(if (isDarkTheme) 130 else 65, 0, 0, 0)
     style = Paint.Style.FILL
   }
   canvas.drawCircle(cx, cy + dpToPxF(context, 1.0f), outerRadius, shadowPaint)
 
   val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = Color.WHITE
+    color = if (isDarkTheme) Color.parseColor("#E6ECF2") else Color.WHITE
     style = Paint.Style.FILL
   }
   canvas.drawCircle(cx, cy, outerRadius, borderPaint)
@@ -318,7 +371,9 @@ private class StopPopupInfoWindow(
   stop: RouteWeatherStop,
   roleLabel: String,
   language: AppLanguage,
-) : InfoWindow(buildPopupView(mapView.context, stop, roleLabel, language), mapView) {
+  distanceUnit: DistanceUnit,
+  isDarkTheme: Boolean,
+) : InfoWindow(buildPopupView(mapView.context, stop, roleLabel, language, distanceUnit, isDarkTheme), mapView) {
 
   init {
     mView.setOnClickListener { close() }
@@ -333,15 +388,23 @@ private class StopPopupInfoWindow(
       stop: RouteWeatherStop,
       roleLabel: String,
       language: AppLanguage,
+      distanceUnit: DistanceUnit,
+      isDarkTheme: Boolean,
     ): LinearLayout {
       val strings = AppStrings.forLanguage(language)
       val padH = dpToPx(context, 12f)
       val padV = dpToPx(context, 10f)
 
+      val cardBgColor = if (isDarkTheme) Color.parseColor("#1C2229") else Color.WHITE
+      val primaryTextColor = if (isDarkTheme) Color.parseColor("#ECEFF4") else Color.parseColor("#1C1B1F")
+      val dateTextColor = if (isDarkTheme) Color.parseColor("#CFD8DC") else Color.parseColor("#37474F")
+      val secondaryTextColor = if (isDarkTheme) Color.parseColor("#B0BEC5") else Color.parseColor("#455A64")
+      val routeKmColor = if (isDarkTheme) Color.parseColor("#64B5F6") else Color.parseColor("#0D47A1")
+
       val bgDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dpToPxF(context, 12f)
-        setColor(Color.WHITE)
+        setColor(cardBgColor)
         setStroke(dpToPx(context, 2f), stop.weather.severity.colorArgb)
       }
 
@@ -362,7 +425,7 @@ private class StopPopupInfoWindow(
 
         val roleView = TextView(context).apply {
           text = roleLabel
-          setTextColor(Color.parseColor("#1C1B1F"))
+          setTextColor(primaryTextColor)
           setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
           setTypeface(typeface, Typeface.BOLD)
           setPadding(0, 0, dpToPx(context, 8f), 0)
@@ -391,7 +454,7 @@ private class StopPopupInfoWindow(
         addView(
           TextView(context).apply {
             text = FormattingUtils.formatPopupArrival(stop.point.arrivalTime, language)
-            setTextColor(Color.parseColor("#37474F"))
+            setTextColor(dateTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dpToPx(context, 4f), 0, dpToPx(context, 2f))
@@ -401,7 +464,7 @@ private class StopPopupInfoWindow(
         addView(
           TextView(context).apply {
             text = "${strings.popupWeatherPrefix}: ${stop.weather.localizedCondition(language)}"
-            setTextColor(Color.parseColor("#1C1B1F"))
+            setTextColor(primaryTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
           }
         )
@@ -417,7 +480,7 @@ private class StopPopupInfoWindow(
         addView(
           TextView(context).apply {
             text = metricsLine
-            setTextColor(Color.parseColor("#455A64"))
+            setTextColor(secondaryTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setPadding(0, dpToPx(context, 2f), 0, dpToPx(context, 4f))
           }
@@ -425,8 +488,8 @@ private class StopPopupInfoWindow(
 
         addView(
           TextView(context).apply {
-            text = FormattingUtils.formatPopupRouteKm(stop.point.distanceKm, language)
-            setTextColor(Color.parseColor("#0D47A1"))
+            text = FormattingUtils.formatPopupRouteKm(stop.point.distanceKm, language, distanceUnit)
+            setTextColor(routeKmColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(typeface, Typeface.BOLD)
           }

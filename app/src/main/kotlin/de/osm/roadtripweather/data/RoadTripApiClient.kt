@@ -1,13 +1,16 @@
 package de.osm.roadtripweather.data
 
 import de.osm.roadtripweather.RoadTripWeatherApp
+import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.BERLIN_ZONE
 import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.GeocodingException
+import de.osm.roadtripweather.domain.GermanPlacesCatalog
 import de.osm.roadtripweather.domain.GeometryUtils
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PointWeatherForecast
+import de.osm.roadtripweather.domain.ResolvedPlaceLabel
 import de.osm.roadtripweather.domain.RouteGeometry
 import de.osm.roadtripweather.domain.RoutingException
 import de.osm.roadtripweather.domain.SampledRoutePoint
@@ -15,9 +18,14 @@ import de.osm.roadtripweather.domain.WeatherApiException
 import de.osm.roadtripweather.domain.WeatherClassifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -39,14 +47,17 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * HTTP client implementing all four data steps of the prototype:
- * 1. Nominatim (OSM) geocoding (`countrycodes=de`) with ~1 s throttling + Open-Meteo fallback
- * 2. OSRM GeoJSON routing + optional Google Maps Directions routing
- * 3. Single batched Open-Meteo 16-day hourly forecast query (`Europe/Berlin`)
+ * HTTP client for v.002:
+ * - Full street-address & place geocoding: Nominatim (`addressdetails=1`) -> Photon OSM -> Open-Meteo
+ * - Live address autocomplete suggestions via Komoot Photon OSM (`bbox` Germany)
+ * - Reverse geocoding for current GPS location & route checkpoint nearest-place names
+ * - OSRM GeoJSON routing + optional Google Maps Directions routing
+ * - Single batched Open-Meteo 16-day hourly forecast query (`Europe/Berlin`)
  */
 class RoadTripApiClient(
   private val httpClient: OkHttpClient = defaultOkHttpClient(),
   private val nominatimBaseUrl: String = "https://nominatim.openstreetmap.org",
+  private val photonBaseUrl: String = "https://photon.komoot.io",
   private val openMeteoGeocodingBaseUrl: String = "https://geocoding-api.open-meteo.com",
   private val osrmBaseUrl: String = "https://router.project-osrm.org",
   private val googleDirectionsBaseUrl: String = "https://maps.googleapis.com",
@@ -65,8 +76,8 @@ class RoadTripApiClient(
   private var lastNominatimCallNano: Long = 0L
 
   /**
-   * Resolves either literal `"lat,lon"` coordinates or a place name.
-   * Queries Nominatim (`countrycodes=de`) first, then falls back to Open-Meteo Geocoding.
+   * Resolves a street address, postcode, POI, city name, or literal `"lat,lon"`.
+   * Even when literal coordinates are entered, resolves a human-readable place name!
    */
   suspend fun geocode(
     rawInput: String,
@@ -76,34 +87,42 @@ class RoadTripApiClient(
     if (trimmed.isEmpty()) {
       throw GeocodingException(
         if (language == AppLanguage.DE) {
-          "Bitte Start- und Zielort eingeben."
+          "Bitte Start- und Zieladresse eingeben."
         } else {
-          "Please enter both an origin and a destination."
+          "Please enter both a start and a destination address."
         }
       )
     }
 
+    // If user typed literal "lat,lon", reverse-geocode into a readable place/nearest-place name
     GeometryUtils.parseLiteralCoordinates(trimmed)?.let { coords ->
+      val resolvedLabel = reverseGeocodeAddress(coords, language)
       return@withContext GeocodedPlace(
         query = trimmed,
-        displayName = coords.formatLatLon(4),
+        displayName = resolvedLabel,
         location = coords,
-        source = if (language == AppLanguage.DE) "Koordinaten" else "Coordinates",
+        source = "OSM Reverse",
       )
     }
 
-    // 1. Primary: Nominatim (OpenStreetMap) with countrycodes=de & 1 req/s rate limit
+    // 1. Primary: Nominatim (OpenStreetMap) with countrycodes=de, addressdetails=1 & ~1 s throttle
     val nominatimResult = runCatching { queryNominatim(trimmed, language) }.getOrNull()
     if (nominatimResult != null) {
       return@withContext nominatimResult
     }
 
-    // 2. Fallback: Open-Meteo Geocoding API
+    // 2. Secondary OSM street-address fallback: Komoot Photon
+    val photonResult = runCatching { queryPhotonForward(trimmed, language) }.getOrNull()
+    if (photonResult != null) {
+      return@withContext photonResult
+    }
+
+    // 3. City/town fallback: Open-Meteo Geocoding API
     val fallbackResult = runCatching { queryOpenMeteoGeocoding(trimmed, language) }.getOrElse { err ->
       val msg = if (language == AppLanguage.DE) {
-        "Geocoding fehlgeschlagen für „$trimmed“: Netzwerkfehler (${err.localizedMessage ?: "Unbekannt"})."
+        "Adresssuche fehlgeschlagen für „$trimmed“: Netzwerkfehler (${err.localizedMessage ?: "Unbekannt"})."
       } else {
-        "Geocoding failed for \"$trimmed\": network error (${err.localizedMessage ?: "Unknown"})."
+        "Address lookup failed for \"$trimmed\": network error (${err.localizedMessage ?: "Unknown"})."
       }
       throw GeocodingException(msg, err)
     }
@@ -112,14 +131,118 @@ class RoadTripApiClient(
     }
 
     val notFoundMsg = if (language == AppLanguage.DE) {
-      "Ort „$trimmed“ konnte nicht gefunden werden. Bitte einen deutschen Ortsnamen oder Koordinaten wie „52.52,13.405“ eingeben."
+      "Adresse oder Ort „$trimmed“ wurde nicht gefunden. Bitte Straße + Ort in Deutschland eingeben."
     } else {
-      "Location \"$trimmed\" could not be found. Please enter a place in Germany or literal coordinates such as \"52.52,13.405\"."
+      "Address or place \"$trimmed\" could not be found. Please enter a valid address or town in Germany."
     }
     throw GeocodingException(notFoundMsg)
   }
 
-  private suspend fun queryNominatim(placeName: String, language: AppLanguage): GeocodedPlace? {
+  /**
+   * Returns live street-address, POI, and city suggestions in Germany using Photon (OSM).
+   */
+  suspend fun searchAddressSuggestions(
+    query: String,
+    language: AppLanguage = AppLanguage.DE,
+    limit: Int = 5,
+  ): List<AddressSuggestion> = withContext(ioDispatcher) {
+    val clean = query.trim()
+    if (clean.length < 3 || GeometryUtils.parseLiteralCoordinates(clean) != null) {
+      return@withContext emptyList()
+    }
+
+    runCatching {
+      val url = "$photonBaseUrl/api/".toHttpUrl().newBuilder()
+        .addQueryParameter("q", clean)
+        .addQueryParameter("limit", (limit + 3).toString())
+        .addQueryParameter("lang", language.code)
+        // Bounding box covering Germany (SW lon,lat to NE lon,lat)
+        .addQueryParameter("bbox", "5.86,47.27,15.05,55.06")
+        .build()
+
+      val body = executeGet(url.toString())
+      val fc = json.decodeFromString<PhotonFeatureCollectionDto>(body)
+      fc.features.orEmpty()
+        .mapNotNull { feature -> featureToSuggestion(feature) }
+        .distinctBy { it.fullAddress.lowercase(Locale.ROOT) }
+        .take(limit)
+    }.getOrDefault(emptyList())
+  }
+
+  /**
+   * Reverse-geocodes GPS or literal coordinates into a street address or nearest place name.
+   * Never returns raw coordinates.
+   */
+  suspend fun reverseGeocodeAddress(
+    location: LatLon,
+    language: AppLanguage = AppLanguage.DE,
+  ): String = withContext(ioDispatcher) {
+    // 1. Try Nominatim Reverse for full street + house number precision
+    val nominatimAddress = runCatching { queryNominatimReverse(location, language) }.getOrNull()
+    if (!nominatimAddress.isNullOrBlank()) {
+      return@withContext nominatimAddress
+    }
+
+    // 2. Try Photon Reverse
+    val photonPlace = runCatching { queryPhotonReverse(location, language, includeStreet = true) }.getOrNull()
+    if (photonPlace != null) {
+      return@withContext photonPlace.formatted(language)
+    }
+
+    // 3. Offline nearest German reference city fallback
+    val offline = GermanPlacesCatalog.findNearest(location, language)
+    GermanPlacesCatalog.formatPlaceWithProximity(offline.placeName, offline.isApproximate, language)
+  }
+
+  /**
+   * Resolves human-readable place or nearest-place names for all N sampled points along the route.
+   * Endpoints use the resolved origin/destination labels; intermediate points run concurrently
+   * via Photon Reverse (`radius=25` km) with offline `GermanPlacesCatalog` fallback.
+   */
+  suspend fun resolveRoutePlaceNames(
+    sampledPoints: List<SampledRoutePoint>,
+    originPlace: GeocodedPlace,
+    destinationPlace: GeocodedPlace,
+    language: AppLanguage = AppLanguage.DE,
+  ): List<ResolvedPlaceLabel> = withContext(ioDispatcher) {
+    if (sampledPoints.isEmpty()) return@withContext emptyList()
+    val lastIdx = sampledPoints.lastIndex
+    val semaphore = Semaphore(permits = 5)
+
+    coroutineScope {
+      sampledPoints.mapIndexed { idx, pt ->
+        async {
+          when (idx) {
+            0 -> ResolvedPlaceLabel(baseName = originPlace.displayName, isApproximate = false)
+            lastIdx -> ResolvedPlaceLabel(baseName = destinationPlace.displayName, isApproximate = false)
+            else -> semaphore.withPermit {
+              resolveSingleCheckpointPlace(pt.location, language)
+            }
+          }
+        }
+      }.awaitAll()
+    }
+  }
+
+  private fun resolveSingleCheckpointPlace(
+    location: LatLon,
+    language: AppLanguage,
+  ): ResolvedPlaceLabel {
+    val photonMatch = runCatching {
+      queryPhotonReverse(location, language, includeStreet = false)
+    }.getOrNull()
+    if (photonMatch != null) {
+      return photonMatch
+    }
+
+    val offline = GermanPlacesCatalog.findNearest(location, language)
+    return ResolvedPlaceLabel(
+      baseName = offline.placeName,
+      isApproximate = offline.isApproximate,
+    )
+  }
+
+  private suspend fun throttleNominatim() {
     nominatimMutex.withLock {
       if (lastNominatimCallNano != 0L && nominatimMinIntervalMs > 0L) {
         val elapsedMs = (System.nanoTime() - lastNominatimCallNano) / 1_000_000L
@@ -130,29 +253,206 @@ class RoadTripApiClient(
       }
       lastNominatimCallNano = System.nanoTime()
     }
+  }
+
+  private suspend fun queryNominatim(query: String, language: AppLanguage): GeocodedPlace? {
+    throttleNominatim()
 
     val url = "$nominatimBaseUrl/search".toHttpUrl().newBuilder()
-      .addQueryParameter("q", placeName)
+      .addQueryParameter("q", query)
       .addQueryParameter("format", "jsonv2")
       .addQueryParameter("limit", "1")
       .addQueryParameter("countrycodes", "de")
+      .addQueryParameter("addressdetails", "1")
       .addQueryParameter("accept-language", language.code)
       .build()
 
     val body = executeGet(url.toString())
     val items = json.decodeFromString<List<NominatimItemDto>>(body)
     val first = items.firstOrNull() ?: return null
-    val lat = first.lat.toDoubleOrNull() ?: return null
-    val lon = first.lon.toDoubleOrNull() ?: return null
-    val shortLabel = first.name?.takeIf { it.isNotBlank() }
-      ?: first.displayName?.substringBefore(",")?.trim()
-      ?: placeName
+    val lat = first.lat?.toDoubleOrNull() ?: return null
+    val lon = first.lon?.toDoubleOrNull() ?: return null
+    val formatted = formatNominatimLabel(first) ?: query
 
     return GeocodedPlace(
-      query = placeName,
-      displayName = shortLabel,
+      query = query,
+      displayName = formatted,
       location = LatLon(lat = lat, lon = lon),
       source = "Nominatim (OSM)",
+    )
+  }
+
+  private suspend fun queryNominatimReverse(location: LatLon, language: AppLanguage): String? {
+    throttleNominatim()
+
+    val url = "$nominatimBaseUrl/reverse".toHttpUrl().newBuilder()
+      .addQueryParameter("lat", String.format(Locale.US, "%.6f", location.lat))
+      .addQueryParameter("lon", String.format(Locale.US, "%.6f", location.lon))
+      .addQueryParameter("format", "jsonv2")
+      .addQueryParameter("addressdetails", "1")
+      .addQueryParameter("accept-language", language.code)
+      .build()
+
+    val body = executeGet(url.toString())
+    val dto = json.decodeFromString<NominatimItemDto>(body)
+    return formatNominatimLabel(dto)
+  }
+
+  private fun formatNominatimLabel(item: NominatimItemDto): String? {
+    val addr = item.address
+    if (addr != null) {
+      val street = addr.road ?: addr.pedestrian ?: addr.footway ?: addr.residential
+      val house = addr.houseNumber
+      val locality = addr.city ?: addr.town ?: addr.village ?: addr.municipality ?: addr.suburb ?: addr.county
+      val streetLine = when {
+        !street.isNullOrBlank() && !house.isNullOrBlank() -> "$street $house"
+        !street.isNullOrBlank() -> street
+        else -> null
+      }
+      val poiName = item.name?.takeIf {
+        it.isNotBlank() &&
+          it != house &&
+          !it.equals(street, ignoreCase = true) &&
+          !it.equals(locality, ignoreCase = true)
+      }
+
+      val built = when {
+        poiName != null && locality != null -> "$poiName, $locality"
+        streetLine != null && locality != null -> "$streetLine, $locality"
+        streetLine != null -> streetLine
+        locality != null -> locality
+        poiName != null -> poiName
+        else -> null
+      }
+      if (!built.isNullOrBlank()) return built
+    }
+
+    return item.name?.takeIf { it.isNotBlank() && it.any(Char::isLetter) }
+      ?: item.displayName?.split(",")?.map { it.trim() }?.firstOrNull { it.any(Char::isLetter) }
+  }
+
+  private fun queryPhotonForward(query: String, language: AppLanguage): GeocodedPlace? {
+    val url = "$photonBaseUrl/api/".toHttpUrl().newBuilder()
+      .addQueryParameter("q", query)
+      .addQueryParameter("limit", "5")
+      .addQueryParameter("lang", language.code)
+      .build()
+
+    val body = executeGet(url.toString())
+    val fc = json.decodeFromString<PhotonFeatureCollectionDto>(body)
+    val features = fc.features.orEmpty()
+    val chosen = features.firstOrNull {
+      it.properties?.countrycode.equals("DE", ignoreCase = true)
+    } ?: features.firstOrNull() ?: return null
+
+    val suggestion = featureToSuggestion(chosen) ?: return null
+    return GeocodedPlace(
+      query = query,
+      displayName = suggestion.fullAddress,
+      location = suggestion.location,
+      source = "Photon (OSM)",
+    )
+  }
+
+  private fun queryPhotonReverse(
+    location: LatLon,
+    language: AppLanguage,
+    includeStreet: Boolean,
+  ): ResolvedPlaceLabel? {
+    val url = "$photonBaseUrl/reverse".toHttpUrl().newBuilder()
+      .addQueryParameter("lat", String.format(Locale.US, "%.5f", location.lat))
+      .addQueryParameter("lon", String.format(Locale.US, "%.5f", location.lon))
+      .addQueryParameter("radius", "25")
+      .addQueryParameter("limit", "1")
+      .addQueryParameter("lang", language.code)
+      .build()
+
+    val body = executeGet(url.toString())
+    val fc = json.decodeFromString<PhotonFeatureCollectionDto>(body)
+    val first = fc.features?.firstOrNull() ?: return null
+    val props = first.properties ?: return null
+    val coords = first.geometry?.coordinates
+    val featureLoc = if (coords != null && coords.size >= 2) {
+      LatLon(lat = coords[1], lon = coords[0])
+    } else {
+      location
+    }
+
+    val locality = props.city
+      ?: props.town
+      ?: props.village
+      ?: props.municipality
+      ?: props.district
+      ?: props.county
+      ?: props.name?.takeIf { it.any(Char::isLetter) }
+
+    if (includeStreet) {
+      val street = props.street
+      val house = props.housenumber
+      val streetPart = when {
+        !street.isNullOrBlank() && !house.isNullOrBlank() -> "$street $house"
+        !street.isNullOrBlank() -> street
+        else -> null
+      }
+      if (streetPart != null && locality != null) {
+        return ResolvedPlaceLabel(baseName = "$streetPart, $locality", isApproximate = false)
+      }
+    }
+
+    if (locality.isNullOrBlank()) return null
+    val distKm = GeometryUtils.haversineMeters(location, featureLoc) / 1000.0
+    return ResolvedPlaceLabel(
+      baseName = locality,
+      isApproximate = distKm > 4.5,
+    )
+  }
+
+  private fun featureToSuggestion(feature: PhotonFeatureDto): AddressSuggestion? {
+    val coords = feature.geometry?.coordinates ?: return null
+    if (coords.size < 2) return null
+    val latLon = LatLon(lat = coords[1], lon = coords[0])
+    val props = feature.properties ?: return null
+
+    val street = props.street
+    val house = props.housenumber
+    val locality = props.city ?: props.town ?: props.village ?: props.municipality ?: props.county
+    val postcode = props.postcode
+    val state = props.state
+
+    val streetLine = when {
+      !street.isNullOrBlank() && !house.isNullOrBlank() -> "$street $house"
+      !street.isNullOrBlank() -> street
+      else -> null
+    }
+    val primary = when {
+      !props.name.isNullOrBlank() && streetLine != null && !props.name.equals(street, ignoreCase = true) ->
+        "${props.name} ($streetLine)"
+      streetLine != null -> streetLine
+      !props.name.isNullOrBlank() -> props.name
+      !locality.isNullOrBlank() -> locality
+      else -> return null
+    }
+
+    val cityWithPostal = listOfNotNull(postcode, locality)
+      .joinToString(" ")
+      .trim()
+      .ifEmpty { null }
+
+    val secondary = listOfNotNull(
+      cityWithPostal?.takeIf { !it.equals(primary, ignoreCase = true) },
+      state?.takeIf { !it.equals(locality, ignoreCase = true) },
+    ).joinToString(", ")
+
+    val fullDisplay = when {
+      locality != null && !primary.contains(locality, ignoreCase = true) -> "$primary, $locality"
+      else -> primary
+    }
+
+    return AddressSuggestion(
+      primaryText = primary,
+      secondaryText = secondary,
+      fullAddress = fullDisplay,
+      location = latLon,
     )
   }
 
@@ -183,7 +483,6 @@ class RoadTripApiClient(
 
   /**
    * Queries the public OSRM driving router (`overview=full&geometries=geojson`).
-   * Converts GeoJSON `[lon, lat]` coordinates to `[LatLon(lat, lon)]`.
    */
   suspend fun fetchRouteOsrm(
     origin: LatLon,
@@ -217,33 +516,31 @@ class RoadTripApiClient(
     val parsed = try {
       json.decodeFromString<OsrmRouteResponseDto>(body)
     } catch (e: Exception) {
-      val msg = if (language == AppLanguage.DE) {
-        "Ungültige Antwort vom OSRM-Routing-Server."
-      } else {
-        "Invalid response from OSRM routing server."
-      }
-      throw RoutingException(msg, e)
+      throw RoutingException(
+        if (language == AppLanguage.DE) {
+          "Ungültige Antwort vom OSRM-Routing-Server."
+        } else {
+          "Invalid response from OSRM routing server."
+        },
+        e,
+      )
     }
 
     if (!parsed.code.equals("Ok", ignoreCase = true) || parsed.routes.isNullOrEmpty()) {
       val reason = parsed.message ?: parsed.code ?: "NoRoute"
-      val msg = if (language == AppLanguage.DE) {
-        "Keine Fahrstrecke gefunden (OSRM: $reason)."
-      } else {
-        "No driving route found (OSRM: $reason)."
-      }
-      throw RoutingException(msg)
+      throw RoutingException(
+        if (language == AppLanguage.DE) {
+          "Keine Fahrstrecke gefunden (OSRM: $reason)."
+        } else {
+          "No driving route found (OSRM: $reason)."
+        }
+      )
     }
 
     val bestRoute = parsed.routes.first()
     val geoCoords = bestRoute.geometry?.coordinates.orEmpty()
     val latLonPoints = geoCoords.mapNotNull { pair ->
-      if (pair.size >= 2) {
-        // GeoJSON order is [lon, lat] -> convert to (lat, lon)
-        LatLon(lat = pair[1], lon = pair[0])
-      } else {
-        null
-      }
+      if (pair.size >= 2) LatLon(lat = pair[1], lon = pair[0]) else null
     }
 
     if (latLonPoints.isEmpty()) {
@@ -266,7 +563,6 @@ class RoadTripApiClient(
 
   /**
    * Optional Google Maps Directions API mode (user supplies their own API key).
-   * Decodes `overview_polyline.points` and sums `legs` for total distance and duration.
    */
   suspend fun fetchRouteGoogle(
     origin: LatLon,
@@ -365,8 +661,6 @@ class RoadTripApiClient(
 
   /**
    * Executes ONE single batched request to Open-Meteo for all sampled points along the route.
-   * Matches each point's projected arrival time to the nearest hourly forecast slot in `Europe/Berlin`
-   * (clamping within the available 16-day range and flagging out-of-range timestamps).
    */
   suspend fun fetchBatchedWeather(
     sampledPoints: List<SampledRoutePoint>,
@@ -561,19 +855,69 @@ class RoadTripApiClient(
 
     fun defaultOkHttpClient(): OkHttpClient =
       OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .callTimeout(35, TimeUnit.SECONDS)
+        .connectTimeout(18, TimeUnit.SECONDS)
+        .readTimeout(22, TimeUnit.SECONDS)
+        .callTimeout(32, TimeUnit.SECONDS)
         .build()
   }
 }
 
 @Serializable
 private data class NominatimItemDto(
-  val lat: String,
-  val lon: String,
+  val lat: String? = null,
+  val lon: String? = null,
   val name: String? = null,
   @SerialName("display_name") val displayName: String? = null,
+  val address: NominatimAddressDto? = null,
+)
+
+@Serializable
+private data class NominatimAddressDto(
+  val road: String? = null,
+  val pedestrian: String? = null,
+  val footway: String? = null,
+  val residential: String? = null,
+  @SerialName("house_number") val houseNumber: String? = null,
+  val postcode: String? = null,
+  val city: String? = null,
+  val town: String? = null,
+  val village: String? = null,
+  val municipality: String? = null,
+  val suburb: String? = null,
+  val county: String? = null,
+  val state: String? = null,
+)
+
+@Serializable
+private data class PhotonFeatureCollectionDto(
+  val features: List<PhotonFeatureDto>? = null,
+)
+
+@Serializable
+private data class PhotonFeatureDto(
+  val geometry: PhotonGeometryDto? = null,
+  val properties: PhotonPropertiesDto? = null,
+)
+
+@Serializable
+private data class PhotonGeometryDto(
+  val coordinates: List<Double>? = null,
+)
+
+@Serializable
+private data class PhotonPropertiesDto(
+  val name: String? = null,
+  val street: String? = null,
+  val housenumber: String? = null,
+  val postcode: String? = null,
+  val city: String? = null,
+  val town: String? = null,
+  val village: String? = null,
+  val municipality: String? = null,
+  val district: String? = null,
+  val county: String? = null,
+  val state: String? = null,
+  val countrycode: String? = null,
 )
 
 @Serializable

@@ -3,45 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Road Trip Weather Planner — Android UI Mockup (EN / DE)</title>
+  <title>Road Trip Weather Planner v.002 — Android UI Mockup</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5 select-none">
 
-  <!-- Top Interactive Preview Controls -->
   <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Top Interactive Preview Controls -->
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
         <div id="top-banner-title" class="text-sm font-semibold text-[var(--foreground)]">
-          Road Trip Weather Planner — Interactive Android Screen Mockup
+          Road Trip Weather Planner v.002 — Interactive Android Screen Mockup
         </div>
         <div id="top-banner-sub" class="text-xs text-[var(--muted-foreground)]">
-          Tap map markers or table rows, switch routes, or toggle EN / DE live.
+          Defaults from system theme &amp; language • Tap ⚙️ on any screen to open Settings.
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Language Switcher -->
-        <div class="inline-flex rounded-full p-0.5 border border-[var(--border)] bg-[var(--background)] text-xs font-bold">
-          <button id="bar-lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-full transition">EN</button>
-          <button id="bar-lang-de" onclick="setLanguage('de')" class="px-2.5 py-1 rounded-full transition">DE</button>
-        </div>
-
-        <!-- View Mode Tabs -->
-        <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
-          <button id="tab-results" onclick="setViewMode('results')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-            Results Screen
-          </button>
-          <button id="tab-input" onclick="setViewMode('input')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-            Input Screen
-          </button>
-          <button id="tab-both" onclick="setViewMode('both')"
-            class="hidden lg:inline-flex px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-            Side-by-Side
-          </button>
-        </div>
+      <div class="flex flex-wrap items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+        <button id="tab-results" onclick="setViewMode('results')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+          Results Screen
+        </button>
+        <button id="tab-input" onclick="setViewMode('input')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+          Input Screen
+        </button>
+        <button id="tab-settings" onclick="setViewMode('settings')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+          ⚙️ Settings
+        </button>
+        <button id="tab-both" onclick="setViewMode('both')"
+          class="hidden lg:inline-flex px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+          Side-by-Side
+        </button>
       </div>
     </div>
 
@@ -50,226 +45,202 @@
 
       <!-- ==================== PHONE 1: INPUT SCREEN ==================== -->
       <div id="phone-input" class="w-full max-w-[392px] rounded-[36px] p-2.5 shadow-2xl border-2 border-[var(--border)]"
-           style="background:#1e2229;">
-        <div class="rounded-[28px] overflow-hidden flex flex-col" style="height:760px; background:#f8f9fc; color:#1c1b1f;">
+           style="background:#171a20;">
+        <div id="in-screen-surface" class="rounded-[28px] overflow-hidden flex flex-col transition-colors" style="height:760px;">
 
           <!-- Android Status Bar -->
-          <div class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold"
-               style="background:#eef1f6; color:#1c1b1f;">
-            <span>17:55</span>
-            <div class="w-16 h-3.5 rounded-full" style="background:#1c1b1f;"></div>
+          <div id="in-status-bar" class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold">
+            <span>08:48</span>
+            <div class="w-16 h-3.5 rounded-full" style="background:#000000;"></div>
             <div class="flex items-center gap-1.5 text-xs">
+              <span>📍</span>
               <span>5G</span>
               <span>92%</span>
             </div>
           </div>
 
-          <!-- Material 3 TopAppBar with EN | DE Pill -->
-          <div class="px-4 py-2.5 border-b flex items-center justify-between gap-2" style="background:#eef1f6; border-color:#dde2ea;">
+          <!-- Material 3 TopAppBar (Clean: Title + Settings Gear only) -->
+          <div id="in-top-bar" class="px-4 py-2.5 border-b flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div id="in-app-title" class="text-base font-bold leading-tight truncate" style="color:#1c1b1f;">
+              <div id="in-app-title" class="text-base font-bold leading-tight truncate">
                 Road Trip Weather Planner
               </div>
-              <div id="in-app-sub" class="text-xs truncate" style="color:#49454f;">
-                Projected hourly weather along your drive in Germany (OSM)
+              <div id="in-app-sub" class="text-xs truncate">
+                Door-to-door address routing &amp; road weather
               </div>
             </div>
-            <div class="inline-flex rounded-full p-0.5 border shrink-0 text-xs font-bold"
-                 style="background:#e1e6ef; border-color:#c4c7d0;">
-              <button id="in-pill-de" onclick="setLanguage('de')" class="px-2 py-0.5 rounded-full transition">DE</button>
-              <button id="in-pill-en" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-full transition">EN</button>
-            </div>
+            <button id="in-settings-btn" onclick="openSettings('input')" title="Settings"
+              class="p-2 rounded-full hover:opacity-80 shrink-0 transition" aria-label="Settings">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+              </svg>
+            </button>
           </div>
 
           <!-- Scrollable Form Content -->
           <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
 
-            <!-- Card 1: Origin & Destination -->
-            <div class="rounded-xl p-3.5 shadow-sm border space-y-2.5" style="background:#ffffff; border-color:#e2e6ee;">
-              <div class="flex items-center justify-between">
-                <span id="lbl-sec-route" class="text-sm font-semibold" style="color:#1c1b1f;">1. Route Locations</span>
-                <button id="btn-swap" onclick="swapLocations()" class="text-xs font-semibold px-2 py-1 rounded hover:opacity-80"
-                        style="color:#1565c0;">
-                  ⇅ Swap
-                </button>
+            <!-- Card 1: Start & End Addresses -->
+            <div id="card-1" class="rounded-xl p-3.5 shadow-sm border space-y-2.5">
+              <div class="flex items-center justify-between gap-1">
+                <span id="lbl-sec-route" class="text-sm font-semibold truncate">1. Start &amp; End Addresses</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button id="btn-gps" onclick="useCurrentGps()" class="text-xs font-semibold px-2 py-1 rounded hover:opacity-85"></button>
+                  <button id="btn-swap" onclick="swapLocations()" class="text-xs font-semibold px-1.5 py-1 rounded hover:opacity-85">⇅</button>
+                </div>
               </div>
 
-              <div>
-                <label id="lbl-origin" class="block text-xs font-medium mb-1" style="color:#49454f;">
-                  Origin city or coordinates
-                </label>
-                <input id="origin-field" type="text" value="Berlin"
-                  oninput="onRouteInputsEdited()"
-                  class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none"
-                  style="background:#ffffff; border-color:#79747e; color:#1c1b1f;" />
+              <div id="gps-badge" class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md">
+                <span>📍</span>
+                <span id="gps-badge-text"></span>
               </div>
 
-              <div>
-                <label id="lbl-dest" class="block text-xs font-medium mb-1" style="color:#49454f;">
-                  Destination city or coordinates
-                </label>
-                <input id="dest-field" type="text" value="Munich"
-                  oninput="onRouteInputsEdited()"
-                  class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none"
-                  style="background:#ffffff; border-color:#79747e; color:#1c1b1f;" />
+              <div class="relative">
+                <label id="lbl-origin" class="block text-xs font-medium mb-1"></label>
+                <input id="origin-field" type="text" value="Unter den Linden 77, 10117 Berlin"
+                  oninput="onOriginTyped(this.value)"
+                  class="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none" />
+                <div id="origin-AC" class="hidden mt-1 rounded-lg border shadow-md overflow-hidden"></div>
               </div>
 
-              <div id="lbl-presets" class="text-xs" style="color:#49454f;">Quick presets:</div>
+              <div class="relative">
+                <label id="lbl-dest" class="block text-xs font-medium mb-1"></label>
+                <input id="dest-field" type="text" value="Marienplatz 1, 80331 Munich"
+                  oninput="onDestTyped(this.value)"
+                  class="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none" />
+                <div id="dest-AC" class="hidden mt-1 rounded-lg border shadow-md overflow-hidden"></div>
+              </div>
+
+              <div id="lbl-presets" class="text-xs"></div>
               <div id="preset-chips" class="flex gap-1.5 overflow-x-auto pb-1 whitespace-nowrap"></div>
             </div>
 
             <!-- Card 2: Departure Date & Time -->
-            <div class="rounded-xl p-3.5 shadow-sm border space-y-2.5" style="background:#ffffff; border-color:#e2e6ee;">
+            <div id="card-2" class="rounded-xl p-3.5 shadow-sm border space-y-2.5">
               <div class="flex items-center justify-between">
-                <span id="lbl-sec-dep" class="text-sm font-semibold" style="color:#1c1b1f;">
-                  2. Departure Time (Europe/Berlin)
-                </span>
-                <button id="btn-now" onclick="resetDeparture()" class="text-xs font-semibold px-2 py-0.5 rounded" style="color:#1565c0;">
-                  Now
-                </button>
+                <span id="lbl-sec-dep" class="text-sm font-semibold"></span>
+                <button id="btn-now" onclick="resetDeparture()" class="text-xs font-semibold px-2 py-0.5 rounded"></button>
               </div>
 
               <div class="flex flex-wrap gap-2">
                 <input id="dep-date" type="date" value="2026-12-07" onchange="recomputeStops()"
-                  class="px-2.5 py-1.5 rounded-full border text-xs font-medium"
-                  style="background:#ffffff; border-color:#79747e; color:#1565c0;" />
+                  class="px-2.5 py-1.5 rounded-full border text-xs font-medium" />
                 <input id="dep-time" type="time" value="08:00" onchange="recomputeStops()"
-                  class="px-2.5 py-1.5 rounded-full border text-xs font-medium"
-                  style="background:#ffffff; border-color:#79747e; color:#1565c0;" />
+                  class="px-2.5 py-1.5 rounded-full border text-xs font-medium" />
               </div>
 
               <div class="flex items-center justify-between pt-0.5 gap-2">
-                <span id="lbl-horizon" class="text-xs" style="color:#49454f;">
-                  Hourly forecast up to ~16 days ahead
-                </span>
-                <label class="flex items-center gap-1.5 text-xs cursor-pointer shrink-0" style="color:#1565c0;">
+                <span id="lbl-horizon" class="text-xs"></span>
+                <label id="lbl-sim-wrap" class="flex items-center gap-1.5 text-xs cursor-pointer shrink-0">
                   <input id="sim-oor" type="checkbox" onchange="recomputeStops()" />
-                  <span id="lbl-sim-oor">Test &gt;16d</span>
+                  <span id="lbl-sim-oor"></span>
                 </label>
               </div>
             </div>
 
             <!-- Card 3: Samples Slider & Optional Google Mode -->
-            <div class="rounded-xl p-3.5 shadow-sm border space-y-2.5" style="background:#ffffff; border-color:#e2e6ee;">
-              <div id="lbl-sec-sample" class="text-sm font-semibold" style="color:#1c1b1f;">
-                3. Route Samples &amp; Routing Engine
-              </div>
+            <div id="card-3" class="rounded-xl p-3.5 shadow-sm border space-y-2.5">
+              <div id="lbl-sec-sample" class="text-sm font-semibold"></div>
 
               <div class="flex items-center justify-between text-xs">
-                <span id="lbl-sample-count" style="color:#1c1b1f;">Sampled checkpoints along route:</span>
-                <span id="sample-count-label" class="font-bold text-sm" style="color:#1565c0;">10</span>
+                <span id="lbl-sample-count"></span>
+                <span id="sample-count-label" class="font-bold text-sm">8</span>
               </div>
 
-              <input id="sample-slider" type="range" min="5" max="16" value="10"
+              <input id="sample-slider" type="range" min="5" max="14" value="8"
                 oninput="onSliderChange(this.value)"
-                class="w-full cursor-pointer" style="accent-color:#1565c0;" />
+                class="w-full cursor-pointer" />
 
-              <div class="border-t pt-2.5 flex items-center justify-between gap-2" style="border-color:#e2e6ee;">
+              <div id="google-divider" class="border-t pt-2.5 flex items-center justify-between gap-2">
                 <div>
-                  <div id="lbl-google-title" class="text-xs font-semibold" style="color:#1c1b1f;">
-                    Use Google Maps Directions
-                  </div>
-                  <div id="lbl-google-sub" class="text-xs" style="color:#49454f;">
-                    Default is OSRM (free, no API key required)
-                  </div>
+                  <div id="lbl-google-title" class="text-xs font-semibold"></div>
+                  <div id="lbl-google-sub" class="text-xs"></div>
                 </div>
                 <input id="google-toggle" type="checkbox" onchange="toggleGoogleKey()"
-                  class="w-4 h-4 cursor-pointer" style="accent-color:#1565c0;" />
+                  class="w-4 h-4 cursor-pointer" />
               </div>
 
               <div id="google-key-box" class="hidden pt-1 space-y-1">
                 <input id="google-key-input" type="password" value="AIzaSyDemoKey123456"
                   placeholder="Google Maps Directions API Key"
-                  class="w-full px-3 py-1.5 rounded-lg border text-xs"
-                  style="background:#ffffff; border-color:#79747e; color:#1c1b1f;" />
-                <div id="lbl-google-hint" class="text-xs" style="color:#49454f;">
-                  Your key stays on-device and is only sent to Google Directions.
-                </div>
+                  class="w-full px-3 py-1.5 rounded-lg border text-xs" />
+                <div id="lbl-google-hint" class="text-xs"></div>
               </div>
             </div>
 
             <!-- Primary CTA Button -->
             <button id="btn-calc" onclick="triggerCalculate()"
-              class="w-full py-3.5 rounded-full text-sm font-semibold shadow transition active:scale-[0.99]"
-              style="background:#1565c0; color:#ffffff;">
-              Plan Route &amp; Weather
-            </button>
+              class="w-full py-3.5 rounded-full text-sm font-semibold shadow transition active:scale-[0.99]"></button>
 
-            <div id="lbl-footer" class="text-xs leading-snug px-1" style="color:#5f6368;">
-              Data sources: Geocoding via Nominatim (OSM) &amp; Open-Meteo • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap contributors
-            </div>
+            <div id="lbl-footer" class="text-xs leading-snug px-1"></div>
           </div>
 
-          <!-- Android Gesture Pill -->
-          <div class="py-2 flex justify-center" style="background:#f8f9fc;">
-            <div class="w-28 h-1 rounded-full" style="background:#9aa0a6;"></div>
+          <div id="in-gesture-bar" class="py-2 flex justify-center">
+            <div class="w-28 h-1 rounded-full" style="background:#8a9297;"></div>
           </div>
         </div>
       </div>
 
       <!-- ==================== PHONE 2: RESULTS SCREEN ==================== -->
       <div id="phone-results" class="w-full max-w-[392px] rounded-[36px] p-2.5 shadow-2xl border-2 border-[var(--border)]"
-           style="background:#1e2229;">
-        <div class="rounded-[28px] overflow-hidden flex flex-col" style="height:760px; background:#ffffff; color:#1c1b1f;">
+           style="background:#171a20;">
+        <div id="res-screen-surface" class="rounded-[28px] overflow-hidden flex flex-col transition-colors" style="height:760px;">
 
           <!-- Android Status Bar -->
-          <div class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold"
-               style="background:#eef1f6; color:#1c1b1f;">
-            <span>17:55</span>
-            <div class="w-16 h-3.5 rounded-full" style="background:#1c1b1f;"></div>
+          <div id="res-status-bar" class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold">
+            <span>08:48</span>
+            <div class="w-16 h-3.5 rounded-full" style="background:#000000;"></div>
             <div class="flex items-center gap-1.5 text-xs">
+              <span>📍</span>
               <span>5G</span>
               <span>92%</span>
             </div>
           </div>
 
-          <!-- Material 3 Results TopAppBar with EN | DE Pill -->
-          <div class="px-2.5 py-2 border-b flex items-center gap-1.5" style="background:#eef1f6; border-color:#dde2ea;">
+          <!-- Material 3 Results TopAppBar (Clean: Back + Route Summary + Settings Gear) -->
+          <div id="res-top-bar" class="px-2 py-2 border-b flex items-center gap-1.5">
             <button id="btn-back" onclick="setViewMode('input')"
-              class="px-2 py-1 rounded text-xs font-semibold shrink-0 hover:opacity-80"
-              style="color:#1565c0;">
-              ← Edit
-            </button>
+              class="px-2 py-1 rounded text-xs font-semibold shrink-0 hover:opacity-80"></button>
             <div class="min-w-0 flex-1">
-              <div id="res-header-title" class="text-sm font-bold truncate" style="color:#1c1b1f;">
-                Berlin → Munich
-              </div>
-              <div id="res-header-sub" class="text-xs truncate" style="color:#49454f;">
-                584.8 km • est. 5h 42m • OSRM (OpenStreetMap)
-              </div>
+              <div id="res-header-title" class="text-xs font-bold truncate"></div>
+              <div id="res-header-sub" class="text-xs truncate"></div>
             </div>
-            <div class="inline-flex rounded-full p-0.5 border shrink-0 text-xs font-bold"
-                 style="background:#e1e6ef; border-color:#c4c7d0;">
-              <button id="res-pill-de" onclick="setLanguage('de')" class="px-2 py-0.5 rounded-full transition">DE</button>
-              <button id="res-pill-en" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-full transition">EN</button>
-            </div>
+            <button id="res-settings-btn" onclick="openSettings('results')" title="Settings"
+              class="p-1.5 rounded-full hover:opacity-80 shrink-0 transition" aria-label="Settings">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+              </svg>
+            </button>
           </div>
 
           <!-- Optional Out-of-Range Warning Banner -->
-          <div id="oor-banner" class="hidden px-3 py-1.5 text-xs font-medium border-b"
-               style="background:#fff3e0; color:#e65100; border-color:#ffe0b2;">
-          </div>
+          <div id="oor-banner" class="hidden px-3 py-1.5 text-xs font-medium border-b"></div>
 
           <!-- 60% HEIGHT: INTERACTIVE OSM MAP VIEW -->
-          <div class="relative w-full overflow-hidden" style="height:58%; background:#e4ecd9;">
+          <div class="relative w-full overflow-hidden" style="height:58%;">
 
             <svg id="osm-svg" viewBox="0 0 380 420" class="w-full h-full block" onclick="clearSelection()">
-              <rect x="0" y="0" width="380" height="420" fill="#aad3df" />
-              <rect x="0" y="42" width="380" height="378" fill="#eef0e5" />
+              <rect id="map-sea" x="0" y="0" width="380" height="420" />
+              <rect id="map-neighbor" x="0" y="42" width="380" height="378" />
 
-              <polygon points="145,28 188,36 225,26 268,48 286,92 308,148 318,205 276,238 298,295 288,358 252,388 185,392 128,386 102,368 96,315 68,285 64,218 76,162 94,104 128,82 136,48"
-                       fill="#f4f3ec" stroke="#b8ab9c" stroke-width="1.5" stroke-dasharray="4,2" />
+              <polygon id="map-de-land"
+                points="145,28 188,36 225,26 268,48 286,92 308,148 318,205 276,238 298,295 288,358 252,388 185,392 128,386 102,368 96,315 68,285 64,218 76,162 94,104 128,82 136,48"
+                stroke-width="1.5" stroke-dasharray="4,2" />
 
-              <ellipse cx="185" cy="195" rx="34" ry="18" fill="#dcead1" opacity="0.8" />
-              <ellipse cx="122" cy="348" rx="22" ry="34" fill="#d3e6c5" opacity="0.85" />
-              <ellipse cx="282" cy="285" rx="24" ry="28" fill="#d7e8ca" opacity="0.8" />
-              <polygon points="130,382 288,368 296,408 118,408" fill="#cde1be" opacity="0.9" />
+              <g id="map-forests">
+                <ellipse cx="185" cy="195" rx="34" ry="18" opacity="0.8" />
+                <ellipse cx="122" cy="348" rx="22" ry="34" opacity="0.85" />
+                <ellipse cx="282" cy="285" rx="24" ry="28" opacity="0.8" />
+                <polygon points="130,382 288,368 296,408 118,408" opacity="0.9" />
+              </g>
 
-              <path d="M 122,386 Q 108,330 96,272 T 76,188" fill="none" stroke="#9ecae1" stroke-width="2.2" />
-              <path d="M 295,212 Q 252,165 208,118 T 152,66" fill="none" stroke="#9ecae1" stroke-width="2.0" />
-              <path d="M 145,356 Q 215,342 296,328" fill="none" stroke="#9ecae1" stroke-width="2.0" />
+              <g id="map-rivers" fill="none" stroke-width="2.0">
+                <path d="M 122,386 Q 108,330 96,272 T 76,188" />
+                <path d="M 295,212 Q 252,165 208,118 T 152,66" />
+                <path d="M 145,356 Q 215,342 296,328" />
+              </g>
 
-              <g stroke="#f6c28b" stroke-width="1.6" fill="none" opacity="0.85">
+              <g id="map-highways" stroke-width="1.6" fill="none" opacity="0.85">
                 <path d="M 158,72 L 166,155 L 154,258 L 136,336" />
                 <path d="M 86,202 L 166,155 L 268,136" />
                 <path d="M 86,202 L 138,258 L 236,306 L 244,362" />
@@ -278,7 +249,7 @@
                 <path d="M 158,72 L 238,58 L 268,136" />
               </g>
 
-              <g font-size="12" fill="#5b646e" font-weight="600">
+              <g id="map-labels" font-size="12" font-weight="600">
                 <text x="164" y="70">Hamburg</text>
                 <text x="274" y="139">Berlin</text>
                 <text id="map-city-koeln" x="44" y="216">Cologne</text>
@@ -289,72 +260,61 @@
                 <text x="222" y="54">Rostock</text>
               </g>
 
-              <polyline id="route-casing" points="" fill="none" stroke="#0D47A1" stroke-width="7.5"
+              <polyline id="route-casing" points="" fill="none" stroke-width="7.5"
                         stroke-linecap="round" stroke-linejoin="round" />
-              <polyline id="route-main" points="" fill="none" stroke="#1E88E5" stroke-width="4.5"
+              <polyline id="route-main" points="" fill="none" stroke-width="4.5"
                         stroke-linecap="round" stroke-linejoin="round" />
 
               <g id="markers-layer"></g>
             </svg>
 
-            <!-- Top-Left Severity Summary Legend Overlay -->
-            <div class="absolute top-2 left-2 rounded-lg px-2.5 py-1.5 shadow flex items-center gap-2.5 text-xs font-medium"
-                 style="background:rgba(255,255,255,0.94); color:#1c1b1f;">
+            <div id="map-legend-box" class="absolute top-2 left-2 rounded-lg px-2.5 py-1.5 shadow flex items-center gap-2.5 text-xs font-medium">
               <span class="flex items-center gap-1">
                 <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#2e7d32;"></span>
-                <span id="leg-good">Good (5)</span>
+                <span id="leg-good"></span>
               </span>
               <span class="flex items-center gap-1">
                 <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f9a825;"></span>
-                <span id="leg-caution">Caution (3)</span>
+                <span id="leg-caution"></span>
               </span>
               <span class="flex items-center gap-1">
                 <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#c62828;"></span>
-                <span id="leg-bad">Bad (2)</span>
+                <span id="leg-bad"></span>
               </span>
             </div>
 
-            <!-- Top-Right Recenter Button -->
             <button id="btn-fit-route" onclick="clearSelection()"
-              class="absolute top-2 right-2 rounded-full px-2.5 py-1 shadow text-xs font-semibold hover:opacity-90"
-              style="background:#dce4f2; color:#0d47a1;">
-              Fit Route
-            </button>
+              class="absolute top-2 right-2 rounded-full px-2.5 py-1 shadow text-xs font-semibold hover:opacity-90"></button>
 
-            <!-- Custom osmdroid StopPopupInfoWindow Card -->
             <div id="marker-popup"
-                 class="hidden absolute left-3 right-3 bottom-7 rounded-xl p-3 shadow-xl border-2 transition"
-                 style="background:#ffffff; border-color:#c62828; color:#1c1b1f;">
+                 class="hidden absolute left-3 right-3 bottom-7 rounded-xl p-3 shadow-xl border-2 transition">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span id="pop-role" class="text-xs font-bold truncate">Point 4 of 10</span>
-                  <span id="pop-badge" class="px-2 py-0.5 rounded-md text-xs font-bold shrink-0">Bad</span>
+                  <span id="pop-role" class="text-xs font-bold truncate"></span>
+                  <span id="pop-badge" class="px-2 py-0.5 rounded-md text-xs font-bold shrink-0"></span>
                 </div>
-                <button onclick="clearSelection()" class="text-xs font-bold px-1.5 py-0.5 rounded hover:bg-black/5"
-                        style="color:#455a64;">✕</button>
+                <button id="pop-close" onclick="clearSelection()" class="text-xs font-bold px-1.5 py-0.5 rounded">✕</button>
               </div>
-              <div id="pop-time" class="text-xs font-bold mt-1" style="color:#37474f;"></div>
-              <div id="pop-cond" class="text-xs mt-0.5" style="color:#1c1b1f;"></div>
-              <div id="pop-metrics" class="text-xs mt-0.5" style="color:#455a64;"></div>
-              <div id="pop-km" class="text-xs font-bold mt-1" style="color:#0d47a1;"></div>
+              <div id="pop-time" class="text-xs font-bold mt-1"></div>
+              <div id="pop-cond" class="text-xs mt-0.5"></div>
+              <div id="pop-metrics" class="text-xs mt-0.5"></div>
+              <div id="pop-km" class="text-xs font-bold mt-1"></div>
             </div>
 
-            <!-- Bottom-Right OSM Attribution -->
-            <div class="absolute bottom-0 right-0 px-1.5 py-0.5 rounded-tl text-xs"
-                 style="background:rgba(255,255,255,0.86); color:#455a64;">
+            <div id="map-attr-box" class="absolute bottom-0 right-0 px-1.5 py-0.5 rounded-tl text-xs">
               © OpenStreetMap
             </div>
           </div>
 
           <!-- 40% HEIGHT: SCROLLABLE TIMELINE TABLE -->
-          <div class="flex-1 flex flex-col min-h-0 border-t" style="border-color:#cfd8dc; background:#f7f8fa;">
+          <div id="table-container" class="flex-1 flex flex-col min-h-0 border-t">
             <div class="flex-1 overflow-auto">
               <table class="min-w-[680px] w-full text-left border-collapse text-xs">
-                <thead class="sticky top-0 z-10" style="background:#eceff1; color:#1c1b1f;">
-                  <tr class="border-b" style="border-color:#cfd8dc;">
+                <thead id="table-thead" class="sticky top-0 z-10">
+                  <tr id="table-head-tr" class="border-b">
                     <th id="th-arrival" class="py-2 px-2.5 font-bold">Arrival</th>
                     <th id="th-dist" class="py-2 px-2 font-bold">Dist.</th>
-                    <th id="th-coords" class="py-2 px-2 font-bold">Coordinates</th>
+                    <th id="th-place" class="py-2 px-2 font-bold">Place / Near</th>
                     <th id="th-cond" class="py-2 px-2 font-bold">Condition</th>
                     <th id="th-temp" class="py-2 px-2 font-bold">Temp.</th>
                     <th id="th-wind" class="py-2 px-2 font-bold">Wind</th>
@@ -366,9 +326,69 @@
             </div>
           </div>
 
-          <!-- Android Gesture Pill -->
-          <div class="py-1.5 flex justify-center border-t" style="background:#ffffff; border-color:#eceff1;">
-            <div class="w-28 h-1 rounded-full" style="background:#9aa0a6;"></div>
+          <div id="res-gesture-bar" class="py-1.5 flex justify-center border-t">
+            <div class="w-28 h-1 rounded-full" style="background:#8a9297;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PHONE 3: SETTINGS SCREEN ==================== -->
+      <div id="phone-settings" class="hidden w-full max-w-[392px] rounded-[36px] p-2.5 shadow-2xl border-2 border-[var(--border)]"
+           style="background:#171a20;">
+        <div id="set-screen-surface" class="rounded-[28px] overflow-hidden flex flex-col transition-colors" style="height:760px;">
+
+          <!-- Android Status Bar -->
+          <div id="set-status-bar" class="px-5 pt-2 pb-1 flex items-center justify-between text-xs font-semibold">
+            <span>08:48</span>
+            <div class="w-16 h-3.5 rounded-full" style="background:#000000;"></div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span>📍</span>
+              <span>5G</span>
+              <span>92%</span>
+            </div>
+          </div>
+
+          <!-- Material 3 Settings TopAppBar -->
+          <div id="set-top-bar" class="px-2.5 py-2.5 border-b flex items-center gap-2">
+            <button id="set-back-btn" onclick="closeSettings()"
+              class="px-2.5 py-1 rounded-lg text-base font-bold hover:opacity-80">←</button>
+            <div id="set-title" class="text-base font-bold">Settings</div>
+          </div>
+
+          <!-- Settings Body -->
+          <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+
+            <!-- Appearance Card -->
+            <div id="set-card-theme" class="rounded-xl p-4 shadow-sm border space-y-1">
+              <div id="set-theme-heading" class="text-sm font-semibold">Appearance</div>
+              <div id="set-theme-sub" class="text-xs pb-2">Defaults to your Android system theme.</div>
+              <div id="set-theme-options" class="divide-y"></div>
+            </div>
+
+            <!-- Language Card -->
+            <div id="set-card-lang" class="rounded-xl p-4 shadow-sm border space-y-1">
+              <div id="set-lang-heading" class="text-sm font-semibold">Language</div>
+              <div id="set-lang-sub" class="text-xs pb-2">Defaults to your Android system language.</div>
+              <div id="set-lang-options" class="divide-y"></div>
+            </div>
+
+            <!-- Distance Units Card -->
+            <div id="set-card-dist" class="rounded-xl p-4 shadow-sm border space-y-1">
+              <div id="set-dist-heading" class="text-sm font-semibold">Distance units</div>
+              <div id="set-dist-sub" class="text-xs pb-2">Defaults to your system's regional measurement setting.</div>
+              <div id="set-dist-options" class="divide-y"></div>
+            </div>
+
+            <!-- About Card -->
+            <div id="set-card-about" class="rounded-xl p-4 shadow-sm border space-y-1">
+              <div id="set-about-heading" class="text-sm font-semibold">About</div>
+              <div id="set-about-body" class="text-xs leading-relaxed"></div>
+            </div>
+
+          </div>
+
+          <div id="set-gesture-bar" class="py-2 flex justify-center">
+            <div class="w-28 h-1 rounded-full" style="background:#8a9297;"></div>
           </div>
         </div>
       </div>
@@ -377,20 +397,33 @@
   </div>
 
   <script>
+    const SAMPLE_ADDRESS_BOOK = [
+      "Unter den Linden 77, 10117 Berlin",
+      "Pariser Platz 1, 10117 Berlin",
+      "Friedrichstraße 100, 10117 Berlin",
+      "Marienplatz 1, 80331 München",
+      "Platz der Deutschen Einheit 4, 20457 Hamburg",
+      "Domkloster 4, 50667 Köln",
+      "Römerberg 23, 60311 Frankfurt am Main",
+      "Neumarkt 2, 01067 Dresden"
+    ];
+
     const I18N = {
       en: {
-        bannerTitle: "Road Trip Weather Planner — Interactive Android Screen Mockup",
-        bannerSub: "Tap map markers or table rows, switch routes, or toggle EN / DE live.",
+        bannerTitle: "Road Trip Weather Planner v.002 — Interactive Android Screen Mockup",
+        bannerSub: "Defaults from system theme & language • Tap ⚙️ on any screen to open Settings.",
         tabResults: "Results Screen",
         tabInput: "Input Screen",
+        tabSettings: "⚙️ Settings",
         tabBoth: "Side-by-Side",
         appTitle: "Road Trip Weather Planner",
-        appSub: "Projected hourly weather along your drive in Germany (OSM)",
-        secRoute: "1. Route Locations",
-        swap: "⇅ Swap",
-        originLbl: "Origin city or coordinates",
-        destLbl: "Destination city or coordinates",
-        presetsLbl: "Quick presets:",
+        appSub: "Door-to-door address routing & road weather",
+        secRoute: "1. Start & End Addresses",
+        gpsBtn: "📍 Current Location",
+        gpsBadge: "Defaulted to your current street address via GPS + OSM",
+        originLbl: "Start address or place (defaults to Current Location)",
+        destLbl: "Destination address or place",
+        presetsLbl: "Quick address presets:",
         secDep: "2. Departure Time (Europe/Berlin)",
         now: "Now",
         horizon: "Hourly forecast up to ~16 days ahead",
@@ -401,13 +434,13 @@
         googleSub: "Default is OSRM (free, no API key required)",
         googleHint: "Your key stays on-device and is only sent to Google Directions.",
         calcBtn: "Plan Route & Weather",
-        footer: "Data sources: Geocoding via Nominatim (OSM) & Open-Meteo • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap contributors",
+        footer: "Version v.002 • Data sources: Nominatim & Photon (OSM) • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap",
         back: "← Edit",
         approx: "est.",
         fitRoute: "Fit Route",
         thArrival: "Arrival",
         thDist: "Dist.",
-        thCoords: "Coordinates",
+        thPlace: "Place / Near",
         thCond: "Condition",
         thTemp: "Temp.",
         thWind: "Wind",
@@ -421,13 +454,32 @@
         sevGood: "Good",
         sevCaution: "Caution",
         sevBad: "Bad",
+        nearPrefix: "near ",
         cityMunich: "Munich",
         cityCologne: "Cologne",
+        setTitle: "Settings",
+        setThemeHeading: "Appearance",
+        setThemeSub: "Defaults to your Android system theme.",
+        themeSys: "System default",
+        themeLight: "Light",
+        themeDark: "Dark",
+        setLangHeading: "Language",
+        setLangSub: "Defaults to your Android system language.",
+        langSys: "System default",
+        langEn: "English",
+        langDe: "Deutsch (German)",
+        setDistHeading: "Distance units",
+        setDistSub: "Defaults to your system's regional measurement setting.",
+        distSys: "System default",
+        distKm: "Kilometers (km)",
+        distMi: "Miles (mi)",
+        setAboutHeading: "About",
+        setAboutBody: "Road Trip Weather Planner v.002 • OpenStreetMap (Nominatim & Photon), OSRM routing, and Open-Meteo 16-day hourly forecasts.",
         weekdaysLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
         weekdaysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
         oorWarning: (cnt, tot) => `Warning: ${cnt} of ${tot} route points are beyond Open-Meteo's 16-day forecast horizon and show "no data".`,
-        roleLabel: (idx, tot, o, d) => idx === 0 ? `Start (${o})` : (idx === tot - 1 ? `End (${d})` : `Point ${idx + 1} of ${tot}`),
-        kmOfRoute: (kmStr) => `km ${kmStr} of route`,
+        roleLabel: (idx, tot, place) => idx === 0 ? `Start • ${place}` : (idx === tot - 1 ? `End • ${place}` : `#${idx + 1} • ${place}`),
+        kmOfRoute: (valStr, unit) => `${unit} ${valStr} of route`,
         durationFmt: (h, m) => `${h}h ${m}m`,
         wmo: {
           0: "Clear/Sunny",
@@ -446,18 +498,20 @@
         }
       },
       de: {
-        bannerTitle: "Road Trip Wetterplaner — Interaktives Android Screen-Mockup",
-        bannerSub: "Tippe auf Marker oder Tabellenzeilen, wechsle die Route oder schalte live zwischen DE / EN um.",
+        bannerTitle: "Road Trip Wetterplaner v.002 — Interaktives Android Screen-Mockup",
+        bannerSub: "Folgt standardmäßig Systemdesign & -sprache • Tippe auf ⚙️ für Einstellungen.",
         tabResults: "Ergebnis-Screen",
         tabInput: "Eingabe-Screen",
+        tabSettings: "⚙️ Einstellungen",
         tabBoth: "Beide nebeneinander",
         appTitle: "Road Trip Wetterplaner",
-        appSub: "Wettervorhersage entlang deiner Route in Deutschland (OSM)",
-        secRoute: "1. Strecke festlegen",
-        swap: "⇅ Tauschen",
-        originLbl: "Startort oder Koordinaten",
-        destLbl: "Zielort oder Koordinaten",
-        presetsLbl: "Schnellauswahl:",
+        appSub: "Adressen-Routing & Straßenwetter (OSM)",
+        secRoute: "1. Start- & Zieladresse",
+        gpsBtn: "📍 Mein Standort",
+        gpsBadge: "Automatisch auf aktuelle Straßenadresse gesetzt (GPS + OSM)",
+        originLbl: "Startadresse oder Ort (Standard: Aktueller Standort)",
+        destLbl: "Zieladresse oder Ort",
+        presetsLbl: "Schnellauswahl (Adressen):",
         secDep: "2. Abfahrtszeit (Europe/Berlin)",
         now: "Jetzt",
         horizon: "Vorhersagehorizont: bis ca. 16 Tage",
@@ -468,13 +522,13 @@
         googleSub: "Standard ist OSRM (kostenlos, ohne API-Key)",
         googleHint: "Der Schlüssel bleibt lokal auf dem Gerät.",
         calcBtn: "Route & Wetter berechnen",
-        footer: "Datenquellen: Geocoding via Nominatim (OSM) & Open-Meteo • Routing via OSRM • Wetter via Open-Meteo • Kartenkacheln © OpenStreetMap",
+        footer: "Version v.002 • Datenquellen: Nominatim & Photon (OSM) • Routing via OSRM • Wetter via Open-Meteo • Karten © OpenStreetMap",
         back: "← Eingabe",
         approx: "ca.",
         fitRoute: "Ganze Route",
         thArrival: "Ankunft",
         thDist: "Strecke",
-        thCoords: "Koordinaten",
+        thPlace: "Ort / Nähe",
         thCond: "Wetterlage",
         thTemp: "Temp.",
         thWind: "Wind",
@@ -488,13 +542,32 @@
         sevGood: "Gut",
         sevCaution: "Vorsicht",
         sevBad: "Schlecht",
+        nearPrefix: "bei ",
         cityMunich: "München",
         cityCologne: "Köln",
+        setTitle: "Einstellungen",
+        setThemeHeading: "Darstellung",
+        setThemeSub: "Standardmäßig wird das Systemdesign von Android verwendet.",
+        themeSys: "Systemstandard",
+        themeLight: "Hell",
+        themeDark: "Dunkel",
+        setLangHeading: "Sprache",
+        setLangSub: "Standardmäßig wird die Systemsprache von Android verwendet.",
+        langSys: "Systemstandard",
+        langEn: "English",
+        langDe: "Deutsch",
+        setDistHeading: "Entfernungseinheiten",
+        setDistSub: "Standardmäßig wird die regionale Systemeinstellung verwendet.",
+        distSys: "Systemstandard",
+        distKm: "Kilometer (km)",
+        distMi: "Meilen (mi)",
+        setAboutHeading: "Über die App",
+        setAboutBody: "Road Trip Wetterplaner v.002 • OpenStreetMap (Nominatim & Photon), OSRM-Routing und Open-Meteo 16-Tage-Vorhersage.",
         weekdaysLong: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
         weekdaysShort: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
         oorWarning: (cnt, tot) => `Warnung: ${cnt} von ${tot} Routenpunkten liegen außerhalb des 16-Tage-Vorhersagehorizonts und zeigen „keine Daten“.`,
-        roleLabel: (idx, tot, o, d) => idx === 0 ? `Start (${o})` : (idx === tot - 1 ? `Ziel (${d})` : `Punkt ${idx + 1} von ${tot}`),
-        kmOfRoute: (kmStr) => `km ${kmStr} der Strecke`,
+        roleLabel: (idx, tot, place) => idx === 0 ? `Start • ${place}` : (idx === tot - 1 ? `Ziel • ${place}` : `#${idx + 1} • ${place}`),
+        kmOfRoute: (valStr, unit) => `${unit === 'mi' ? 'Meile' : 'km'} ${valStr} der Strecke`,
         durationFmt: (h, m) => `${h} Std. ${m} Min.`,
         wmo: {
           0: "Klar/Sonnig",
@@ -516,100 +589,107 @@
 
     const PRESETS = [
       {
-        originDe: "Berlin", originEn: "Berlin",
-        destDe: "München", destEn: "Munich",
+        chipEn: "Brandenburg Gate → Marienplatz",
+        chipDe: "Brandenburger Tor → Marienplatz",
+        originDe: "Unter den Linden 77, 10117 Berlin",
+        originEn: "Unter den Linden 77, 10117 Berlin",
+        destDe: "Marienplatz 1, 80331 München",
+        destEn: "Marienplatz 1, 80331 Munich",
         distanceKm: 584.8,
         durationMin: 342,
-        path: [
-          { x: 268, y: 136, lat: 52.5200, lon: 13.4050 },
-          { x: 254, y: 172, lat: 51.8820, lon: 12.6480 },
-          { x: 244, y: 208, lat: 51.3397, lon: 12.1740 },
-          { x: 234, y: 246, lat: 50.6840, lon: 11.7620 },
-          { x: 232, y: 282, lat: 50.0480, lon: 11.5820 },
-          { x: 236, y: 316, lat: 49.4521, lon: 11.1860 },
-          { x: 240, y: 340, lat: 48.7665, lon: 11.4257 },
-          { x: 244, y: 364, lat: 48.1351, lon: 11.5820 }
-        ],
-        weatherSamples: [
-          { code: 2, temp: 4.8, wind: 16.2, precip: 0.0 },
-          { code: 3, temp: 4.2, wind: 19.5, precip: 0.0 },
-          { code: 0, temp: 5.4, wind: 14.0, precip: 0.0 },
-          { code: 61, temp: 3.1, wind: 26.4, precip: 1.4 },
-          { code: 63, temp: 2.4, wind: 31.8, precip: 2.8 },
-          { code: 45, temp: 2.9, wind: 12.5, precip: 0.2 },
-          { code: 1, temp: 5.1, wind: 11.0, precip: 0.0 },
-          { code: 0, temp: 6.3, wind: 9.4, precip: 0.0 }
+        waypoints: [
+          { x: 268, y: 136, placeEn: "Potsdam", placeDe: "Potsdam", approx: true, code: 2, temp: 4.8, wind: 16.2, precip: 0.0 },
+          { x: 254, y: 172, placeEn: "Wittenberg", placeDe: "Lutherstadt Wittenberg", approx: true, code: 3, temp: 4.2, wind: 19.5, precip: 0.0 },
+          { x: 244, y: 208, placeEn: "Leipzig", placeDe: "Leipzig", approx: false, code: 0, temp: 5.4, wind: 14.0, precip: 0.0 },
+          { x: 234, y: 246, placeEn: "Schleiz", placeDe: "Schleiz", approx: true, code: 61, temp: 3.1, wind: 26.4, precip: 1.4 },
+          { x: 232, y: 282, placeEn: "Bayreuth", placeDe: "Bayreuth", approx: false, code: 63, temp: 2.4, wind: 31.8, precip: 2.8 },
+          { x: 236, y: 316, placeEn: "Nuremberg", placeDe: "Nürnberg", approx: true, code: 45, temp: 2.9, wind: 12.5, precip: 0.2 },
+          { x: 240, y: 340, placeEn: "Ingolstadt", placeDe: "Ingolstadt", approx: false, code: 1, temp: 5.1, wind: 11.0, precip: 0.0 },
+          { x: 244, y: 364, placeEn: "Garching", placeDe: "Garching bei München", approx: true, code: 0, temp: 6.3, wind: 9.4, precip: 0.0 }
         ]
       },
       {
-        originDe: "Hamburg", originEn: "Hamburg",
-        destDe: "Köln", destEn: "Cologne",
+        chipEn: "Elbphilharmonie → Cologne Cathedral",
+        chipDe: "Elbphilharmonie → Kölner Dom",
+        originDe: "Platz der Deutschen Einheit 4, Hamburg",
+        originEn: "Platz der Deutschen Einheit 4, Hamburg",
+        destDe: "Domkloster 4, 50667 Köln",
+        destEn: "Domkloster 4, 50667 Cologne",
         distanceKm: 426.4,
         durationMin: 258,
-        path: [
-          { x: 158, y: 72, lat: 53.5511, lon: 9.9937 },
-          { x: 138, y: 108, lat: 53.0793, lon: 8.8017 },
-          { x: 118, y: 144, lat: 52.2799, lon: 8.0472 },
-          { x: 102, y: 176, lat: 51.6620, lon: 7.6150 },
-          { x: 86, y: 206, lat: 50.9375, lon: 6.9603 }
-        ],
-        weatherSamples: [
-          { code: 80, temp: 6.2, wind: 34.5, precip: 1.9 },
-          { code: 51, temp: 6.8, wind: 28.0, precip: 0.7 },
-          { code: 3, temp: 7.4, wind: 32.2, precip: 0.1 },
-          { code: 2, temp: 8.1, wind: 21.0, precip: 0.0 },
-          { code: 0, temp: 8.9, wind: 15.4, precip: 0.0 }
+        waypoints: [
+          { x: 158, y: 72, placeEn: "Harburg", placeDe: "Hamburg-Harburg", approx: false, code: 80, temp: 6.2, wind: 34.5, precip: 1.9 },
+          { x: 138, y: 108, placeEn: "Bremen", placeDe: "Bremen", approx: false, code: 51, temp: 6.8, wind: 28.0, precip: 0.7 },
+          { x: 118, y: 144, placeEn: "Osnabrück", placeDe: "Osnabrück", approx: true, code: 3, temp: 7.4, wind: 32.2, precip: 0.1 },
+          { x: 102, y: 176, placeEn: "Münster", placeDe: "Münster", approx: false, code: 2, temp: 8.1, wind: 21.0, precip: 0.0 },
+          { x: 86, y: 206, placeEn: "Leverkusen", placeDe: "Leverkusen", approx: true, code: 0, temp: 8.9, wind: 15.4, precip: 0.0 }
         ]
       },
       {
-        originDe: "Frankfurt", originEn: "Frankfurt",
-        destDe: "Dresden", destEn: "Dresden",
+        chipEn: "Römerberg Frankfurt → Frauenkirche",
+        chipDe: "Römerberg Frankfurt → Frauenkirche",
+        originDe: "Römerberg 23, Frankfurt am Main",
+        originEn: "Römerberg 23, Frankfurt am Main",
+        destDe: "Neumarkt 2, 01067 Dresden",
+        destEn: "Neumarkt 2, 01067 Dresden",
         distanceKm: 463.2,
         durationMin: 284,
-        path: [
-          { x: 138, y: 258, lat: 50.1109, lon: 8.6821 },
-          { x: 176, y: 242, lat: 50.6520, lon: 9.6800 },
-          { x: 216, y: 228, lat: 50.9787, lon: 11.0328 },
-          { x: 254, y: 218, lat: 50.8320, lon: 12.4200 },
-          { x: 290, y: 208, lat: 51.0504, lon: 13.7373 }
-        ],
-        weatherSamples: [
-          { code: 0, temp: 5.9, wind: 11.2, precip: 0.0 },
-          { code: 1, temp: 4.6, wind: 15.8, precip: 0.0 },
-          { code: 48, temp: 0.8, wind: 14.2, precip: 0.0 },
-          { code: 71, temp: -0.4, wind: 22.6, precip: 1.1 },
-          { code: 2, temp: 1.8, wind: 17.5, precip: 0.0 }
-        ]
-      },
-      {
-        originDe: "Stuttgart", originEn: "Stuttgart",
-        destDe: "Rostock", destEn: "Rostock",
-        distanceKm: 769.5,
-        durationMin: 455,
-        path: [
-          { x: 136, y: 336, lat: 48.7758, lon: 9.1829 },
-          { x: 148, y: 274, lat: 49.7913, lon: 9.9534 },
-          { x: 162, y: 204, lat: 51.3127, lon: 9.4797 },
-          { x: 166, y: 148, lat: 52.3759, lon: 9.7320 },
-          { x: 198, y: 96, lat: 53.3900, lon: 11.1500 },
-          { x: 226, y: 56, lat: 54.0924, lon: 12.0991 }
-        ],
-        weatherSamples: [
-          { code: 0, temp: 6.5, wind: 10.0, precip: 0.0 },
-          { code: 0, temp: 5.8, wind: 13.4, precip: 0.0 },
-          { code: 2, temp: 4.9, wind: 22.0, precip: 0.0 },
-          { code: 3, temp: 5.2, wind: 31.4, precip: 0.2 },
-          { code: 61, temp: 5.7, wind: 29.0, precip: 1.5 },
-          { code: 81, temp: 6.1, wind: 38.2, precip: 3.4 }
+        waypoints: [
+          { x: 138, y: 258, placeEn: "Hanau", placeDe: "Hanau", approx: true, code: 0, temp: 5.9, wind: 11.2, precip: 0.0 },
+          { x: 176, y: 242, placeEn: "Fulda", placeDe: "Fulda", approx: true, code: 1, temp: 4.6, wind: 15.8, precip: 0.0 },
+          { x: 216, y: 228, placeEn: "Erfurt", placeDe: "Erfurt", approx: false, code: 48, temp: 0.8, wind: 14.2, precip: 0.0 },
+          { x: 254, y: 218, placeEn: "Chemnitz", placeDe: "Chemnitz", approx: false, code: 71, temp: -0.4, wind: 22.6, precip: 1.1 },
+          { x: 290, y: 208, placeEn: "Freital", placeDe: "Freital", approx: true, code: 2, temp: 1.8, wind: 17.5, precip: 0.0 }
         ]
       }
     ];
 
-    let lang = "en";
+    function detectSystemLanguage() {
+      const navLang = (navigator.language || "en").toLowerCase();
+      return navLang.startsWith("de") ? "de" : "en";
+    }
+
+    function detectSystemDark() {
+      return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    }
+
+    function detectSystemDistanceUnit() {
+      const nav = (navigator.language || "en-US").toUpperCase();
+      const parts = nav.split("-");
+      const region = parts.length > 1 ? parts[1] : "";
+      return ["US", "GB", "LR", "MM", "PR"].includes(region) ? "mi" : "km";
+    }
+
+    // Default from system settings!
+    let themeMode = "system"; // "system" | "light" | "dark"
+    let languageMode = "system"; // "system" | "en" | "de"
+    let distUnitMode = "system"; // "system" | "km" | "mi"
+    let lang = detectSystemLanguage();
+    let isDark = detectSystemDark();
+    let distUnit = detectSystemDistanceUnit();
+
+    function convertKm(km) {
+      return distUnit === "mi" ? km * 0.621371192 : km;
+    }
+
+    function fmtDist(km) {
+      return `${fmtNum(convertKm(km), 1)} ${distUnit}`;
+    }
+
     let currentPresetIdx = 0;
     let currentStops = [];
     let selectedStopIdx = 3;
     let viewMode = window.innerWidth >= 1024 ? "both" : "results";
+    let returnFromSettings = "input";
+
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (themeMode === "system") {
+          isDark = detectSystemDark();
+          refreshAll();
+        }
+      });
+    }
 
     function fmtNum(num, digits = 1) {
       const s = num.toFixed(digits);
@@ -619,42 +699,189 @@
     function evaluateSeverity(code, precip, wind) {
       const t = I18N[lang];
       if ((code !== null && code >= 51 && code <= 99) || (precip !== null && precip > 0.5)) {
-        return { key: "BAD", label: t.sevBad, color: "#c62828", rowBg: "#ffebee", textOnBadge: "#ffffff" };
+        return {
+          key: "BAD",
+          label: t.sevBad,
+          color: "#c62828",
+          dotColor: isDark ? "#ef5350" : "#c62828",
+          rowBg: isDark ? "#38181c" : "#ffebee",
+          textOnBadge: "#ffffff"
+        };
       }
       if ([1, 2, 3, 45, 48].includes(code) || (wind !== null && wind > 30.0)) {
-        return { key: "CAUTION", label: t.sevCaution, color: "#f9a825", rowBg: "#fffde7", textOnBadge: "#1c1b1f" };
+        return {
+          key: "CAUTION",
+          label: t.sevCaution,
+          color: "#f9a825",
+          dotColor: "#f9a825",
+          rowBg: isDark ? "#332a11" : "#fffde7",
+          textOnBadge: "#1c1b1f"
+        };
       }
-      return { key: "GOOD", label: t.sevGood, color: "#2e7d32", rowBg: "#ffffff", textOnBadge: "#ffffff" };
+      return {
+        key: "GOOD",
+        label: t.sevGood,
+        color: "#2e7d32",
+        dotColor: isDark ? "#66bb6a" : "#2e7d32",
+        rowBg: isDark ? "#14191e" : "#ffffff",
+        textOnBadge: "#ffffff"
+      };
     }
 
-    function interpolateAlongPath(path, fraction) {
-      if (fraction <= 0) return path[0];
-      if (fraction >= 1) return path[path.length - 1];
-      const scaled = fraction * (path.length - 1);
+    function interpolateXY(waypoints, fraction) {
+      if (fraction <= 0) return waypoints[0];
+      if (fraction >= 1) return waypoints[waypoints.length - 1];
+      const scaled = fraction * (waypoints.length - 1);
       const idx = Math.floor(scaled);
       const t = scaled - idx;
-      const a = path[idx];
-      const b = path[Math.min(idx + 1, path.length - 1)];
-      return {
-        x: a.x + t * (b.x - a.x),
-        y: a.y + t * (b.y - a.y),
-        lat: a.lat + t * (b.lat - a.lat),
-        lon: a.lon + t * (b.lon - a.lon)
+      const a = waypoints[idx];
+      const b = waypoints[Math.min(idx + 1, waypoints.length - 1)];
+      return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+    }
+
+    function applyPhoneTheme() {
+      const bg = isDark ? "#0f1417" : "#f6fafe";
+      const topBarBg = isDark ? "#171c1f" : "#f0f4f8";
+      const topBarBorder = isDark ? "#2c343a" : "#dde2ea";
+      const cardBg = isDark ? "#171c1f" : "#ffffff";
+      const cardBorder = isDark ? "#2c343a" : "#e2e6ee";
+      const ink = isDark ? "#e6ecf2" : "#1c1b1f";
+      const subInk = isDark ? "#a2b0be" : "#49454f";
+      const primary = isDark ? "#87cff9" : "#006488";
+      const onPrimary = isDark ? "#00344a" : "#ffffff";
+      const inputBg = isDark ? "#0f1417" : "#ffffff";
+      const inputBorder = isDark ? "#40484d" : "#79747e";
+
+      const setStyles = (id, props) => {
+        const el = document.getElementById(id);
+        if (el) Object.assign(el.style, props);
       };
+
+      ["in-screen-surface", "res-screen-surface", "set-screen-surface"].forEach(id => {
+        setStyles(id, { background: bg, color: ink });
+      });
+      ["in-status-bar", "res-status-bar", "set-status-bar"].forEach(id => {
+        setStyles(id, { background: topBarBg, color: ink });
+      });
+      ["in-top-bar", "res-top-bar", "set-top-bar"].forEach(id => {
+        setStyles(id, { background: topBarBg, borderColor: topBarBorder });
+      });
+      ["in-gesture-bar", "set-gesture-bar"].forEach(id => {
+        setStyles(id, { background: bg });
+      });
+      setStyles("res-gesture-bar", { background: bg, borderColor: topBarBorder });
+
+      setStyles("in-app-title", { color: ink });
+      setStyles("in-app-sub", { color: subInk });
+      setStyles("res-header-title", { color: ink });
+      setStyles("res-header-sub", { color: subInk });
+      setStyles("btn-back", { color: primary });
+      setStyles("set-back-btn", { color: primary });
+      setStyles("set-title", { color: ink });
+      setStyles("in-settings-btn", { color: subInk });
+      setStyles("res-settings-btn", { color: subInk });
+
+      ["card-1", "card-2", "card-3", "set-card-theme", "set-card-lang", "set-card-dist", "set-card-about"].forEach(cid => {
+        setStyles(cid, { background: cardBg, borderColor: cardBorder, color: ink });
+      });
+
+      setStyles("set-theme-sub", { color: subInk });
+      setStyles("set-lang-sub", { color: subInk });
+      setStyles("set-dist-sub", { color: subInk });
+      setStyles("set-about-body", { color: subInk });
+
+      ["origin-field", "dest-field", "google-key-input"].forEach(fid => {
+        setStyles(fid, { background: inputBg, borderColor: inputBorder, color: ink });
+      });
+      ["origin-AC", "dest-AC"].forEach(aid => {
+        setStyles(aid, { background: cardBg, borderColor: inputBorder, color: ink });
+      });
+      ["dep-date", "dep-time"].forEach(did => {
+        setStyles(did, { background: inputBg, borderColor: inputBorder, color: primary, colorScheme: isDark ? "dark" : "light" });
+      });
+
+      ["lbl-origin", "lbl-dest", "lbl-presets", "lbl-horizon", "lbl-google-sub", "lbl-google-hint", "lbl-footer"].forEach(lid => {
+        setStyles(lid, { color: subInk });
+      });
+      setStyles("google-divider", { borderColor: cardBorder });
+
+      setStyles("btn-gps", { color: primary, background: isDark ? "#003549" : "#e1f3fe" });
+      setStyles("btn-swap", { color: primary });
+      setStyles("btn-now", { color: primary });
+      setStyles("lbl-sim-wrap", { color: primary });
+      setStyles("sample-count-label", { color: primary });
+      setStyles("sample-slider", { accentColor: primary });
+      setStyles("google-toggle", { accentColor: primary });
+      setStyles("btn-calc", { background: primary, color: onPrimary });
+
+      setStyles("gps-badge", {
+        background: isDark ? "#14301c" : "#e8f5e9",
+        color: isDark ? "#81c784" : "#1b5e20"
+      });
+
+      // Map SVG colors
+      document.getElementById("map-sea").setAttribute("fill", isDark ? "#1d3847" : "#aad3df");
+      document.getElementById("map-neighbor").setAttribute("fill", isDark ? "#171c21" : "#eef0e5");
+      const deLand = document.getElementById("map-de-land");
+      deLand.setAttribute("fill", isDark ? "#1e242b" : "#f4f3ec");
+      deLand.setAttribute("stroke", isDark ? "#4a5562" : "#b8ab9c");
+      document.querySelectorAll("#map-forests > *").forEach(el => {
+        el.setAttribute("fill", isDark ? "#1c3322" : "#d3e6c5");
+      });
+      document.getElementById("map-rivers").setAttribute("stroke", isDark ? "#2b546b" : "#9ecae1");
+      document.getElementById("map-highways").setAttribute("stroke", isDark ? "#6b4c28" : "#f6c28b");
+      document.getElementById("map-labels").setAttribute("fill", isDark ? "#b8c4d0" : "#5b646e");
+      document.getElementById("route-casing").setAttribute("stroke", isDark ? "#082e66" : "#0D47A1");
+      document.getElementById("route-main").setAttribute("stroke", isDark ? "#4fc3f7" : "#1E88E5");
+
+      setStyles("map-legend-box", {
+        background: isDark ? "rgba(26,32,38,0.93)" : "rgba(255,255,255,0.94)",
+        color: ink
+      });
+      setStyles("btn-fit-route", {
+        background: isDark ? "#004c69" : "#dce4f2",
+        color: isDark ? "#c5e7ff" : "#0d47a1"
+      });
+      setStyles("map-attr-box", {
+        background: isDark ? "rgba(26,32,38,0.88)" : "rgba(255,255,255,0.86)",
+        color: subInk
+      });
+      setStyles("table-container", {
+        background: isDark ? "#0f1417" : "#f7f8fa",
+        borderColor: isDark ? "#2a323b" : "#cfd8dc"
+      });
+      setStyles("table-thead", {
+        background: isDark ? "#1d242b" : "#eceff1",
+        color: ink
+      });
+      setStyles("table-head-tr", {
+        borderColor: isDark ? "#2a323b" : "#cfd8dc"
+      });
+      setStyles("oor-banner", {
+        background: isDark ? "#3b230c" : "#fff3e0",
+        color: isDark ? "#ffb74d" : "#e65100",
+        borderColor: isDark ? "#5c3714" : "#ffe0b2"
+      });
     }
 
     function applyStaticTranslations() {
       const t = I18N[lang];
+      const cardBorder = isDark ? "#40484d" : "#c4c7d0";
+      const chipBg = isDark ? "#20272c" : "#f3f6fb";
+      const ink = isDark ? "#e6ecf2" : "#1c1b1f";
+
       document.getElementById("top-banner-title").textContent = t.bannerTitle;
       document.getElementById("top-banner-sub").textContent = t.bannerSub;
       document.getElementById("tab-results").textContent = t.tabResults;
       document.getElementById("tab-input").textContent = t.tabInput;
+      document.getElementById("tab-settings").textContent = t.tabSettings;
       document.getElementById("tab-both").textContent = t.tabBoth;
 
       document.getElementById("in-app-title").textContent = t.appTitle;
       document.getElementById("in-app-sub").textContent = t.appSub;
       document.getElementById("lbl-sec-route").textContent = t.secRoute;
-      document.getElementById("btn-swap").textContent = t.swap;
+      document.getElementById("btn-gps").textContent = t.gpsBtn;
+      document.getElementById("gps-badge-text").textContent = t.gpsBadge;
       document.getElementById("lbl-origin").textContent = t.originLbl;
       document.getElementById("lbl-dest").textContent = t.destLbl;
       document.getElementById("lbl-presets").textContent = t.presetsLbl;
@@ -674,7 +901,7 @@
       document.getElementById("btn-fit-route").textContent = t.fitRoute;
       document.getElementById("th-arrival").textContent = t.thArrival;
       document.getElementById("th-dist").textContent = t.thDist;
-      document.getElementById("th-coords").textContent = t.thCoords;
+      document.getElementById("th-place").textContent = t.thPlace;
       document.getElementById("th-cond").textContent = t.thCond;
       document.getElementById("th-temp").textContent = t.thTemp;
       document.getElementById("th-wind").textContent = t.thWind;
@@ -683,50 +910,131 @@
       document.getElementById("map-city-muenchen").textContent = t.cityMunich;
       document.getElementById("map-city-koeln").textContent = t.cityCologne;
 
-      // Preset chips
+      // Settings Screen labels
+      document.getElementById("set-title").textContent = t.setTitle;
+      document.getElementById("set-theme-heading").textContent = t.setThemeHeading;
+      document.getElementById("set-theme-sub").textContent = t.setThemeSub;
+      document.getElementById("set-lang-heading").textContent = t.setLangHeading;
+      document.getElementById("set-lang-sub").textContent = t.setLangSub;
+      document.getElementById("set-dist-heading").textContent = t.setDistHeading;
+      document.getElementById("set-dist-sub").textContent = t.setDistSub;
+      document.getElementById("set-about-heading").textContent = t.setAboutHeading;
+      document.getElementById("set-about-body").textContent = t.setAboutBody;
+
       const chipsWrap = document.getElementById("preset-chips");
       chipsWrap.innerHTML = "";
       PRESETS.forEach((p, idx) => {
-        const o = lang === "de" ? p.originDe : p.originEn;
-        const d = lang === "de" ? p.destDe : p.destEn;
         const btn = document.createElement("button");
         btn.className = "px-2.5 py-1 rounded-lg border text-xs font-medium";
-        btn.style.background = "#f3f6fb";
-        btn.style.borderColor = "#c4c7d0";
-        btn.style.color = "#1c1b1f";
-        btn.textContent = `${o} → ${d}`;
+        btn.style.background = chipBg;
+        btn.style.borderColor = cardBorder;
+        btn.style.color = ink;
+        btn.textContent = lang === "de" ? p.chipDe : p.chipEn;
         btn.onclick = () => selectPreset(idx);
         chipsWrap.appendChild(btn);
       });
 
-      // Style active language pills
-      const stylePill = (elId, active, inPhone) => {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        if (inPhone) {
-          el.style.background = active ? "#1565c0" : "transparent";
-          el.style.color = active ? "#ffffff" : "#49454f";
-        } else {
-          el.style.background = active ? "var(--primary)" : "transparent";
-          el.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
-        }
-      };
-      stylePill("bar-lang-en", lang === "en", false);
-      stylePill("bar-lang-de", lang === "de", false);
-      stylePill("in-pill-en", lang === "en", true);
-      stylePill("in-pill-de", lang === "de", true);
-      stylePill("res-pill-en", lang === "en", true);
-      stylePill("res-pill-de", lang === "de", true);
+      renderSettingsOptions();
     }
 
-    function setLanguage(nextLang) {
+    function renderSettingsOptions() {
+      const t = I18N[lang];
+      const primary = isDark ? "#87cff9" : "#006488";
+      const dividerCol = isDark ? "#2c343a" : "#e5e7eb";
+      const sysThemeName = detectSystemDark() ? t.themeDark : t.themeLight;
+      const sysLangName = detectSystemLanguage() === "de" ? "Deutsch" : "English";
+
+      const themeItems = [
+        { val: "system", label: `${t.themeSys} (${sysThemeName})` },
+        { val: "light", label: t.themeLight },
+        { val: "dark", label: t.themeDark }
+      ];
+      const themeBox = document.getElementById("set-theme-options");
+      themeBox.innerHTML = "";
+      themeItems.forEach((item, i) => {
+        const selected = themeMode === item.val;
+        const row = document.createElement("button");
+        row.className = "w-full flex items-center gap-3 py-2.5 text-left text-sm";
+        if (i > 0) row.style.borderColor = dividerCol;
+        row.onclick = () => selectThemeMode(item.val);
+        row.innerHTML = `
+          <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0"
+                style="border-color:${selected ? primary : (isDark ? '#8a9297' : '#70787d')};">
+            ${selected ? `<span class="w-2 h-2 rounded-full" style="background:${primary};"></span>` : ""}
+          </span>
+          <span class="${selected ? 'font-semibold' : 'font-normal'}">${item.label}</span>
+        `;
+        themeBox.appendChild(row);
+      });
+
+      const langItems = [
+        { val: "system", label: `${t.langSys} (${sysLangName})` },
+        { val: "en", label: t.langEn },
+        { val: "de", label: t.langDe }
+      ];
+      const langBox = document.getElementById("set-lang-options");
+      langBox.innerHTML = "";
+      langItems.forEach((item, i) => {
+        const selected = languageMode === item.val;
+        const row = document.createElement("button");
+        row.className = "w-full flex items-center gap-3 py-2.5 text-left text-sm";
+        if (i > 0) row.style.borderColor = dividerCol;
+        row.onclick = () => selectLanguageMode(item.val);
+        row.innerHTML = `
+          <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0"
+                style="border-color:${selected ? primary : (isDark ? '#8a9297' : '#70787d')};">
+            ${selected ? `<span class="w-2 h-2 rounded-full" style="background:${primary};"></span>` : ""}
+          </span>
+          <span class="${selected ? 'font-semibold' : 'font-normal'}">${item.label}</span>
+        `;
+        langBox.appendChild(row);
+      });
+
+      const sysUnit = detectSystemDistanceUnit();
+      const distItems = [
+        { val: "system", label: `${t.distSys} (${sysUnit})` },
+        { val: "km", label: t.distKm },
+        { val: "mi", label: t.distMi }
+      ];
+      const distBox = document.getElementById("set-dist-options");
+      distBox.innerHTML = "";
+      distItems.forEach((item, i) => {
+        const selected = distUnitMode === item.val;
+        const row = document.createElement("button");
+        row.className = "w-full flex items-center gap-3 py-2.5 text-left text-sm";
+        if (i > 0) row.style.borderColor = dividerCol;
+        row.onclick = () => selectDistanceUnitMode(item.val);
+        row.innerHTML = `
+          <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0"
+                style="border-color:${selected ? primary : (isDark ? '#8a9297' : '#70787d')};">
+            ${selected ? `<span class="w-2 h-2 rounded-full" style="background:${primary};"></span>` : ""}
+          </span>
+          <span class="${selected ? 'font-semibold' : 'font-normal'}">${item.label}</span>
+        `;
+        distBox.appendChild(row);
+      });
+    }
+
+    function selectDistanceUnitMode(nextMode) {
+      distUnitMode = nextMode;
+      distUnit = nextMode === "system" ? detectSystemDistanceUnit() : nextMode;
+      refreshAll();
+    }
+
+    function selectThemeMode(nextMode) {
+      themeMode = nextMode;
+      isDark = nextMode === "system" ? detectSystemDark() : (nextMode === "dark");
+      refreshAll();
+    }
+
+    function selectLanguageMode(nextMode) {
       const prevLang = lang;
-      lang = nextLang;
-      // Translate active preset city names if untouched
+      languageMode = nextMode;
+      lang = nextMode === "system" ? detectSystemLanguage() : nextMode;
       const p = PRESETS[currentPresetIdx];
       const oField = document.getElementById("origin-field");
       const dField = document.getElementById("dest-field");
-      if (prevLang !== nextLang) {
+      if (prevLang !== lang) {
         if (oField.value === p.originDe || oField.value === p.originEn) {
           oField.value = lang === "de" ? p.originDe : p.originEn;
         }
@@ -734,8 +1042,25 @@
           dField.value = lang === "de" ? p.destDe : p.destEn;
         }
       }
-      applyStaticTranslations();
-      recomputeStops();
+      refreshAll();
+    }
+
+    function openSettings(fromScreen) {
+      returnFromSettings = fromScreen;
+      setViewMode("settings");
+    }
+
+    function closeSettings() {
+      setViewMode(returnFromSettings || "input");
+    }
+
+    function shortEndpointLabel(raw) {
+      const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const cityPart = parts[parts.length - 1].replace(/^\d{5}\s*/, "");
+        return `${parts[0]}, ${cityPart}`;
+      }
+      return raw;
     }
 
     function recomputeStops() {
@@ -743,8 +1068,11 @@
       const preset = PRESETS[currentPresetIdx];
       const defOrigin = lang === "de" ? preset.originDe : preset.originEn;
       const defDest = lang === "de" ? preset.destDe : preset.destEn;
-      const originLabel = document.getElementById("origin-field").value.trim() || defOrigin;
-      const destLabel = document.getElementById("dest-field").value.trim() || defDest;
+      const originRaw = document.getElementById("origin-field").value.trim() || defOrigin;
+      const destRaw = document.getElementById("dest-field").value.trim() || defDest;
+      const originShort = shortEndpointLabel(originRaw);
+      const destShort = shortEndpointLabel(destRaw);
+
       const n = parseInt(document.getElementById("sample-slider").value, 10);
       const dateStr = document.getElementById("dep-date").value || "2026-12-07";
       const timeStr = document.getElementById("dep-time").value || "08:00";
@@ -756,30 +1084,39 @@
       const hrs = Math.floor(preset.durationMin / 60);
       const mins = preset.durationMin % 60;
 
-      document.getElementById("res-header-title").textContent = `${originLabel} → ${destLabel}`;
+      document.getElementById("res-header-title").textContent = `${originShort} → ${destShort}`;
       document.getElementById("res-header-sub").textContent =
-        `${fmtNum(preset.distanceKm, 1)} km • ${t.approx} ${t.durationFmt(hrs, mins)} • ${provider}`;
+        `${fmtDist(preset.distanceKm)} • ${t.approx} ${t.durationFmt(hrs, mins)} • ${provider}`;
 
       let oorCount = 0;
       currentStops = [];
       for (let i = 0; i < n; i++) {
         const frac = i / (n - 1);
-        const pos = interpolateAlongPath(preset.path, frac);
+        const pos = interpolateXY(preset.waypoints, frac);
         const distKm = frac * preset.distanceKm;
         const arrivalDate = new Date(baseDate.getTime() + Math.round(frac * preset.durationMin * 60 * 1000));
 
-        const wIdx = Math.min(
-          preset.weatherSamples.length - 1,
-          Math.round(frac * (preset.weatherSamples.length - 1))
-        );
-        const wSample = preset.weatherSamples[wIdx];
+        const wIdx = Math.min(preset.waypoints.length - 1, Math.round(frac * (preset.waypoints.length - 1)));
+        const wp = preset.waypoints[wIdx];
         const isOor = simOutOfRange && i >= Math.floor(n / 2);
         if (isOor) oorCount++;
 
-        const code = isOor ? null : wSample.code;
-        const temp = isOor ? null : wSample.temp;
-        const wind = isOor ? null : wSample.wind;
-        const precip = isOor ? null : wSample.precip;
+        let placeLabel = "";
+        let isApprox = false;
+        if (i === 0) {
+          placeLabel = originShort;
+        } else if (i === n - 1) {
+          placeLabel = destShort;
+        } else {
+          const baseTown = lang === "de" ? wp.placeDe : wp.placeEn;
+          isApprox = wp.approx;
+          placeLabel = wp.approx ? `${t.nearPrefix}${baseTown}` : baseTown;
+        }
+
+        const code = isOor ? null : wp.code;
+        const temp = isOor ? null : wp.temp;
+        const wind = isOor ? null : wp.wind;
+        const precip = isOor ? null : wp.precip;
         const cond = code === null ? t.missingData : (t.wmo[code] || t.unknown);
         const sev = evaluateSeverity(code, precip, wind);
 
@@ -788,14 +1125,13 @@
           pos,
           distKm,
           arrivalDate,
-          code,
+          placeLabel,
+          isApprox,
           cond,
           temp,
           wind,
           precip,
-          sev,
-          originLabel,
-          destLabel
+          sev
         });
       }
 
@@ -838,7 +1174,7 @@
     function renderMap() {
       const t = I18N[lang];
       const preset = PRESETS[currentPresetIdx];
-      const polyPts = preset.path.map(p => `${p.x},${p.y}`).join(" ");
+      const polyPts = preset.waypoints.map(p => `${p.x},${p.y}`).join(" ");
       document.getElementById("route-casing").setAttribute("points", polyPts);
       document.getElementById("route-main").setAttribute("points", polyPts);
 
@@ -867,8 +1203,8 @@
           halo.setAttribute("cx", stop.pos.x);
           halo.setAttribute("cy", stop.pos.y);
           halo.setAttribute("r", radius + 4);
-          halo.setAttribute("fill", "#1565c0");
-          halo.setAttribute("opacity", "0.28");
+          halo.setAttribute("fill", isDark ? "#64b5f6" : "#1565c0");
+          halo.setAttribute("opacity", "0.35");
           group.appendChild(halo);
         }
 
@@ -877,8 +1213,8 @@
         circle.setAttribute("cy", stop.pos.y);
         circle.setAttribute("r", radius);
         circle.setAttribute("fill", stop.sev.color);
-        circle.setAttribute("stroke", "#ffffff");
-        circle.setAttribute("stroke-width", "2.4");
+        circle.setAttribute("stroke", isDark ? "#e6ecf2" : "#ffffff");
+        circle.setAttribute("stroke-width", "2.3");
         group.appendChild(circle);
 
         const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -908,64 +1244,83 @@
       }
       const s = currentStops[selectedStopIdx];
       popup.classList.remove("hidden");
+      popup.style.background = isDark ? "#1c2229" : "#ffffff";
+      popup.style.color = isDark ? "#eceff4" : "#1c1b1f";
       popup.style.borderColor = s.sev.color;
 
       const total = currentStops.length;
-      document.getElementById("pop-role").textContent =
-        t.roleLabel(s.index, total, s.originLabel, s.destLabel);
+      document.getElementById("pop-role").textContent = t.roleLabel(s.index, total, s.placeLabel);
 
       const badge = document.getElementById("pop-badge");
       badge.textContent = s.sev.label;
       badge.style.background = s.sev.color;
       badge.style.color = s.sev.textOnBadge;
 
-      document.getElementById("pop-time").textContent = formatPopupDate(s.arrivalDate);
-      document.getElementById("pop-cond").textContent = `${t.weatherPrefix}: ${s.cond}`;
+      document.getElementById("pop-close").style.color = isDark ? "#b0bec5" : "#455a64";
+
+      const popTime = document.getElementById("pop-time");
+      popTime.textContent = formatPopupDate(s.arrivalDate);
+      popTime.style.color = isDark ? "#cfd8dc" : "#37474f";
+
+      const popCond = document.getElementById("pop-cond");
+      popCond.textContent = `${t.weatherPrefix}: ${s.cond}`;
+      popCond.style.color = isDark ? "#eceff4" : "#1c1b1f";
 
       const tempTxt = s.temp === null ? "–" : `${fmtNum(s.temp)} °C`;
       const windTxt = s.wind === null ? "–" : `${fmtNum(s.wind)} km/h`;
       const precTxt = s.precip === null ? "–" : `${fmtNum(s.precip)} mm`;
-      document.getElementById("pop-metrics").textContent =
+      const popMetrics = document.getElementById("pop-metrics");
+      popMetrics.textContent =
         `${t.tempPrefix}: ${tempTxt}  •  ${t.windPrefix}: ${windTxt}  •  ${t.precipPrefix}: ${precTxt}`;
-      document.getElementById("pop-km").textContent = t.kmOfRoute(fmtNum(s.distKm));
+      popMetrics.style.color = isDark ? "#b0bec5" : "#455a64";
+
+      const popKm = document.getElementById("pop-km");
+      popKm.textContent = t.kmOfRoute(fmtNum(convertKm(s.distKm)), distUnit);
+      popKm.style.color = isDark ? "#64b5f6" : "#0d47a1";
     }
 
     function renderTable() {
       const tbody = document.getElementById("timeline-tbody");
       tbody.innerHTML = "";
 
+      const ink = isDark ? "#e6ecf2" : "#1c1b1f";
+      const subInk = isDark ? "#a2b0be" : "#455a64";
+      const borderCol = isDark ? "#2a323b" : "#e0e0e0";
+      const selBorder = isDark ? "#64b5f6" : "#1565c0";
+
       currentStops.forEach(s => {
         const tr = document.createElement("tr");
         const isSel = s.index === selectedStopIdx;
         tr.style.background = s.sev.rowBg;
-        tr.style.color = "#1c1b1f";
+        tr.style.color = ink;
         tr.style.cursor = "pointer";
         tr.className = "border-b transition";
-        tr.style.borderColor = isSel ? "#1565c0" : "#e0e0e0";
+        tr.style.borderColor = isSel ? selBorder : borderCol;
         if (isSel) {
-          tr.style.outline = "2px solid #1565c0";
+          tr.style.outline = `2px solid ${selBorder}`;
           tr.style.outlineOffset = "-2px";
         }
         tr.onclick = () => selectStop(s.index === selectedStopIdx ? null : s.index);
 
-        const coordsTxt = `${s.pos.lat.toFixed(4)}, ${s.pos.lon.toFixed(4)}`;
         const tempTxt = s.temp === null ? "–" : `${fmtNum(s.temp)} °C`;
         const windTxt = s.wind === null ? "–" : `${fmtNum(s.wind)} km/h`;
         const precTxt = s.precip === null ? "–" : `${fmtNum(s.precip)} mm`;
+        const placeColor = s.isApprox ? subInk : ink;
+        const placeWeight = s.isApprox ? "font-normal" : "font-semibold";
 
         tr.innerHTML = `
           <td class="py-2 px-2.5 whitespace-nowrap font-medium">
-            <span class="font-bold" style="color:#455a64;">#${s.index + 1}</span>
+            <span class="font-bold" style="color:${subInk};">#${s.index + 1}</span>
             ${formatTableDate(s.arrivalDate)}
           </td>
-          <td class="py-2 px-2 whitespace-nowrap font-semibold">${fmtNum(s.distKm)} km</td>
-          <td class="py-2 px-2 whitespace-nowrap font-mono" style="color:#455a64;">${coordsTxt}</td>
+          <td class="py-2 px-2 whitespace-nowrap font-semibold">${fmtDist(s.distKm)}</td>
+          <td class="py-2 px-2 whitespace-nowrap ${placeWeight}" style="color:${placeColor};">${s.placeLabel}</td>
           <td class="py-2 px-2 whitespace-nowrap">
             <div class="flex items-center gap-1.5">
-              <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.sev.color};"></span>
+              <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.sev.dotColor};"></span>
               <div>
                 <div class="font-semibold leading-tight">${s.cond}</div>
-                <div class="text-xs leading-tight" style="color:#455a64;">${s.sev.label}</div>
+                <div class="text-xs leading-tight" style="color:${subInk};">${s.sev.label}</div>
               </div>
             </div>
           </td>
@@ -975,6 +1330,54 @@
         `;
         tbody.appendChild(tr);
       });
+    }
+
+    function renderAutocomplete(boxId, fieldId, val) {
+      const box = document.getElementById(boxId);
+      const q = val.trim().toLowerCase();
+      if (q.length < 2) {
+        box.classList.add("hidden");
+        return;
+      }
+      const matches = SAMPLE_ADDRESS_BOOK.filter(a => a.toLowerCase().includes(q)).slice(0, 3);
+      if (matches.length === 0) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.innerHTML = "";
+      matches.forEach(addr => {
+        const item = document.createElement("div");
+        item.className = "px-3 py-2 text-xs cursor-pointer border-b last:border-b-0 hover:opacity-80";
+        item.style.borderColor = isDark ? "#2c343a" : "#e5e7eb";
+        item.style.color = isDark ? "#e6ecf2" : "#1c1b1f";
+        item.textContent = addr;
+        item.onclick = () => {
+          document.getElementById(fieldId).value = addr;
+          box.classList.add("hidden");
+          recomputeStops();
+        };
+        box.appendChild(item);
+      });
+      box.classList.remove("hidden");
+    }
+
+    function onOriginTyped(val) {
+      document.getElementById("gps-badge").classList.add("hidden");
+      renderAutocomplete("origin-AC", "origin-field", val);
+      recomputeStops();
+    }
+
+    function onDestTyped(val) {
+      renderAutocomplete("dest-AC", "dest-field", val);
+      recomputeStops();
+    }
+
+    function useCurrentGps() {
+      currentPresetIdx = 0;
+      document.getElementById("origin-field").value = "Unter den Linden 77, 10117 Berlin";
+      document.getElementById("origin-AC").classList.add("hidden");
+      document.getElementById("gps-badge").classList.remove("hidden");
+      recomputeStops();
     }
 
     function selectStop(idx) {
@@ -993,7 +1396,10 @@
       const p = PRESETS[idx];
       document.getElementById("origin-field").value = lang === "de" ? p.originDe : p.originEn;
       document.getElementById("dest-field").value = lang === "de" ? p.destDe : p.destEn;
-      selectedStopIdx = Math.min(2, p.path.length - 1);
+      document.getElementById("origin-AC").classList.add("hidden");
+      document.getElementById("dest-AC").classList.add("hidden");
+      document.getElementById("gps-badge").classList.toggle("hidden", idx !== 0);
+      selectedStopIdx = Math.min(3, p.waypoints.length - 1);
       recomputeStops();
     }
 
@@ -1003,12 +1409,8 @@
       const tmp = o.value;
       o.value = d.value;
       d.value = tmp;
-      PRESETS[currentPresetIdx].path.reverse();
-      PRESETS[currentPresetIdx].weatherSamples.reverse();
-      recomputeStops();
-    }
-
-    function onRouteInputsEdited() {
+      document.getElementById("gps-badge").classList.add("hidden");
+      PRESETS[currentPresetIdx].waypoints.reverse();
       recomputeStops();
     }
 
@@ -1025,7 +1427,7 @@
 
     function resetDeparture() {
       document.getElementById("dep-date").value = "2026-12-06";
-      document.getElementById("dep-time").value = "18:00";
+      document.getElementById("dep-time").value = "18:45";
       recomputeStops();
     }
 
@@ -1038,13 +1440,11 @@
 
     function setViewMode(mode) {
       viewMode = mode;
-      const pInput = document.getElementById("phone-input");
-      const pResults = document.getElementById("phone-results");
+      document.getElementById("phone-input").classList.toggle("hidden", mode !== "input" && mode !== "both");
+      document.getElementById("phone-results").classList.toggle("hidden", mode !== "results" && mode !== "both");
+      document.getElementById("phone-settings").classList.toggle("hidden", mode !== "settings");
 
-      pInput.classList.toggle("hidden", mode === "results");
-      pResults.classList.toggle("hidden", mode === "input");
-
-      ["results", "input", "both"].forEach(id => {
+      ["results", "input", "settings", "both"].forEach(id => {
         const btn = document.getElementById(`tab-${id}`);
         if (!btn) return;
         const active = id === mode;
@@ -1053,10 +1453,14 @@
       });
     }
 
-    // Boot in English
+    function refreshAll() {
+      applyPhoneTheme();
+      applyStaticTranslations();
+      recomputeStops();
+    }
+
     setViewMode(viewMode);
-    applyStaticTranslations();
-    recomputeStops();
+    refreshAll();
   </script>
 </body>
 </html>

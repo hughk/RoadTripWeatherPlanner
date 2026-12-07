@@ -2,6 +2,7 @@ package de.osm.roadtripweather.ui
 
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.BERLIN_ZONE
+import de.osm.roadtripweather.domain.DistanceUnit
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -37,14 +38,40 @@ object FormattingUtils {
   fun formatTime(time: LocalTime): String =
     time.format(TIME_ONLY_FORMATTER)
 
-  fun formatKm(km: Double, lang: AppLanguage = AppLanguage.DE): String =
-    String.format(lang.locale, "%.1f km", km)
+  private const val KM_TO_MILES = 0.621371192
 
-  fun formatPopupRouteKm(km: Double, lang: AppLanguage = AppLanguage.DE): String =
-    when (lang) {
-      AppLanguage.DE -> String.format(Locale.GERMAN, "km %.1f der Strecke", km)
-      AppLanguage.EN -> String.format(Locale.US, "km %.1f of route", km)
+  fun convertKmToUnit(km: Double, unit: DistanceUnit): Double = when (unit) {
+    DistanceUnit.KM -> km
+    DistanceUnit.MILES -> km * KM_TO_MILES
+  }
+
+  fun formatKm(
+    km: Double,
+    lang: AppLanguage = AppLanguage.DE,
+    unit: DistanceUnit = DistanceUnit.KM,
+  ): String {
+    val value = convertKmToUnit(km, unit)
+    val suffix = if (unit == DistanceUnit.MILES) "mi" else "km"
+    return String.format(lang.locale, "%.1f %s", value, suffix)
+  }
+
+  fun formatPopupRouteKm(
+    km: Double,
+    lang: AppLanguage = AppLanguage.DE,
+    unit: DistanceUnit = DistanceUnit.KM,
+  ): String {
+    val value = convertKmToUnit(km, unit)
+    return when (unit) {
+      DistanceUnit.KM -> when (lang) {
+        AppLanguage.DE -> String.format(Locale.GERMAN, "km %.1f der Strecke", value)
+        AppLanguage.EN -> String.format(Locale.US, "km %.1f of route", value)
+      }
+      DistanceUnit.MILES -> when (lang) {
+        AppLanguage.DE -> String.format(Locale.GERMAN, "Meile %.1f der Strecke", value)
+        AppLanguage.EN -> String.format(Locale.US, "mi %.1f of route", value)
+      }
     }
+  }
 
   fun formatTemperature(tempC: Double?, lang: AppLanguage = AppLanguage.DE): String =
     if (tempC == null) "–" else String.format(lang.locale, "%.1f °C", tempC)

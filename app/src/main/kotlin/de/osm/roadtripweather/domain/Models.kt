@@ -15,7 +15,7 @@ data class LatLon(
     String.format(Locale.US, "%.${decimals}f, %.${decimals}f", lat, lon)
 }
 
-/** Result of resolving a place name or literal "lat,lon" input. */
+/** Result of resolving a street address, place name, or current GPS location. */
 data class GeocodedPlace(
   val query: String,
   val displayName: String,
@@ -23,9 +23,64 @@ data class GeocodedPlace(
   val source: String,
 )
 
+/** Live address / POI / city autocomplete suggestion from OSM Photon. */
+data class AddressSuggestion(
+  val primaryText: String,
+  val secondaryText: String,
+  val fullAddress: String,
+  val location: LatLon,
+)
+
 enum class RoutingMode {
   OSRM,
   GOOGLE,
+}
+
+/** User-selectable theme preference: follow Android system setting, force Light, or force Dark. */
+enum class ThemeMode {
+  SYSTEM,
+  LIGHT,
+  DARK,
+}
+
+/** User-selectable language preference: follow Android system locale, force German, or force English. */
+enum class LanguageMode {
+  SYSTEM,
+  DE,
+  EN;
+
+  fun resolveLanguage(): AppLanguage = when (this) {
+    SYSTEM -> AppLanguage.fromSystemDefault()
+    DE -> AppLanguage.DE
+    EN -> AppLanguage.EN
+  }
+}
+
+enum class DistanceUnit {
+  KM,
+  MILES,
+}
+
+/** User-selectable distance unit preference: follow system locale/region, force km, or force miles. */
+enum class DistanceUnitMode {
+  SYSTEM,
+  KM,
+  MILES;
+
+  fun resolveUnit(locale: java.util.Locale = java.util.Locale.getDefault()): DistanceUnit = when (this) {
+    SYSTEM -> fromLocale(locale)
+    KM -> DistanceUnit.KM
+    MILES -> DistanceUnit.MILES
+  }
+
+  companion object {
+    private val IMPERIAL_ROAD_COUNTRIES = setOf("US", "GB", "LR", "MM", "PR", "VI", "GU", "AS", "MP")
+
+    fun fromLocale(locale: java.util.Locale = java.util.Locale.getDefault()): DistanceUnit {
+      val country = locale.country.uppercase(java.util.Locale.ROOT)
+      return if (country in IMPERIAL_ROAD_COUNTRIES) DistanceUnit.MILES else DistanceUnit.KM
+    }
+  }
 }
 
 /** Driving route polyline and totals returned by OSRM or Google Directions. */
@@ -101,11 +156,27 @@ data class PointWeatherForecast(
     WeatherClassifier.describeWmoCode(weatherCode, language)
 }
 
-/** Combined route checkpoint and projected weather. */
+/** Resolved human-readable place or nearest-place name for a sampled route checkpoint. */
+data class ResolvedPlaceLabel(
+  val baseName: String,
+  val isApproximate: Boolean,
+) {
+  fun formatted(language: AppLanguage): String =
+    GermanPlacesCatalog.formatPlaceWithProximity(
+      placeName = baseName,
+      isApproximate = isApproximate,
+      language = language,
+    )
+}
+
+/** Combined route checkpoint, resolved place/nearest-place name, and projected weather. */
 data class RouteWeatherStop(
   val point: SampledRoutePoint,
+  val place: ResolvedPlaceLabel,
   val weather: PointWeatherForecast,
-)
+) {
+  fun localizedPlaceName(language: AppLanguage): String = place.formatted(language)
+}
 
 /** Complete output of a road trip weather calculation. */
 data class TripWeatherPlan(
@@ -124,12 +195,12 @@ enum class PlanningStage(
   val messageEn: String,
 ) {
   GEOCODING_ORIGIN(
-    messageDe = "Startort wird aufgelöst…",
-    messageEn = "Resolving origin…",
+    messageDe = "Startadresse wird aufgelöst…",
+    messageEn = "Resolving start address…",
   ),
   GEOCODING_DESTINATION(
-    messageDe = "Zielort wird aufgelöst…",
-    messageEn = "Resolving destination…",
+    messageDe = "Zieladresse wird aufgelöst…",
+    messageEn = "Resolving destination address…",
   ),
   ROUTING(
     messageDe = "Fahrstrecke wird berechnet…",
@@ -138,6 +209,10 @@ enum class PlanningStage(
   SAMPLING(
     messageDe = "Streckenpunkte & Ankunftszeiten werden berechnet…",
     messageEn = "Sampling checkpoints & arrival times…",
+  ),
+  RESOLVING_PLACES(
+    messageDe = "Ortsnamen entlang der Route werden ermittelt…",
+    messageEn = "Resolving place names along route…",
   ),
   WEATHER(
     messageDe = "Wettervorhersage entlang der Route wird geladen…",

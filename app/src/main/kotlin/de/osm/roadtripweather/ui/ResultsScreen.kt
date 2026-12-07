@@ -48,37 +48,55 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
+import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.RouteWeatherStop
 import de.osm.roadtripweather.domain.Severity
 import de.osm.roadtripweather.domain.TripWeatherPlan
 import de.osm.roadtripweather.domain.WeatherClassifier
 
-// Prototype exact colors
+// Severity indicator colors (prototype exact base colors + dark-mode legibility)
 private val ColorGoodGreen = Color(0xFF2E7D32)
 private val ColorCautionYellow = Color(0xFFF9A825)
 private val ColorBadRed = Color(0xFFC62828)
-private val RowBgBad = Color(0xFFFFEBEE)
-private val RowBgCaution = Color(0xFFFFFDE7)
-private val RowBgGood = Color(0xFFFFFFFF)
-private val TableInkDark = Color(0xFF1C1B1F)
-private val TableInkSecondary = Color(0xFF455A64)
+
+// Light Mode table palette (exact prototype hexes #ffebee and #fffde7)
+private val LightRowBgBad = Color(0xFFFFEBEE)
+private val LightRowBgCaution = Color(0xFFFFFDE7)
+private val LightRowBgGood = Color(0xFFFFFFFF)
+private val LightTableHeaderBg = Color(0xFFECEFF1)
+private val LightTableContainerBg = Color(0xFFF7F8FA)
+private val LightTableDivider = Color(0xFFE0E0E0)
+private val LightInkPrimary = Color(0xFF1C1B1F)
+private val LightInkSecondary = Color(0xFF455A64)
+
+// Dark Mode table palette (deep severity tints with high-contrast light ink)
+private val DarkRowBgBad = Color(0xFF38181C)
+private val DarkRowBgCaution = Color(0xFF332A11)
+private val DarkRowBgGood = Color(0xFF14191E)
+private val DarkTableHeaderBg = Color(0xFF1D242B)
+private val DarkTableContainerBg = Color(0xFF0F1417)
+private val DarkTableDivider = Color(0xFF2A323B)
+private val DarkInkPrimary = Color(0xFFE6ECF2)
+private val DarkInkSecondary = Color(0xFFA2B0BE)
 
 // Fixed column widths for scrollable timeline table
 private val ColArrivalWidth = 158.dp
-private val ColDistWidth = 86.dp
-private val ColCoordsWidth = 136.dp
-private val ColConditionWidth = 192.dp
+private val ColDistWidth = 84.dp
+private val ColPlaceWidth = 176.dp
+private val ColConditionWidth = 190.dp
 private val ColTempWidth = 78.dp
 private val ColWindWidth = 92.dp
-private val ColPrecipWidth = 98.dp
+private val ColPrecipWidth = 96.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(
   plan: TripWeatherPlan,
   language: AppLanguage,
+  distanceUnit: DistanceUnit,
+  isDarkTheme: Boolean,
   selectedStopIndex: Int?,
-  onLanguageChanged: (AppLanguage) -> Unit,
+  onOpenSettings: () -> Unit,
   onSelectStop: (Int?) -> Unit,
   onNavigateBack: () -> Unit,
 ) {
@@ -98,6 +116,14 @@ fun ResultsScreen(
   val cautionCount = plan.stops.count { it.weather.severity == Severity.CAUTION }
   val badCount = plan.stops.count { it.weather.severity == Severity.BAD }
 
+  val overlayBg = if (isDarkTheme) {
+    Color(0xFF1A2026).copy(alpha = 0.93f)
+  } else {
+    Color.White.copy(alpha = 0.93f)
+  }
+  val overlayInk = if (isDarkTheme) DarkInkPrimary else LightInkPrimary
+  val overlaySubInk = if (isDarkTheme) DarkInkSecondary else LightInkSecondary
+
   Scaffold(
     topBar = {
       TopAppBar(
@@ -113,13 +139,13 @@ fun ResultsScreen(
           Column {
             Text(
               text = "${plan.origin.displayName} → ${plan.destination.displayName}",
-              style = MaterialTheme.typography.titleMedium,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = "${FormattingUtils.formatKm(plan.route.totalDistanceKm, language)} • ${strings.approxPrefix} ${FormattingUtils.formatDuration(plan.route.totalDurationSeconds, language)} • ${plan.route.providerLabel}",
+              text = "${FormattingUtils.formatKm(plan.route.totalDistanceKm, language, distanceUnit)} • ${strings.approxPrefix} ${FormattingUtils.formatDuration(plan.route.totalDurationSeconds, language)} • ${plan.route.providerLabel}",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
@@ -128,10 +154,9 @@ fun ResultsScreen(
           }
         },
         actions = {
-          LanguageTogglePill(
-            currentLanguage = language,
-            onSelectLanguage = onLanguageChanged,
-            modifier = Modifier.padding(end = 8.dp),
+          SettingsActionButton(
+            contentDescription = strings.settingsContentDesc,
+            onClick = onOpenSettings,
           )
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -148,7 +173,7 @@ fun ResultsScreen(
       // Optional 16-day forecast horizon warning banner
       if (plan.hasOutOfRangeForecast) {
         Surface(
-          color = Color(0xFFFFF3E0),
+          color = if (isDarkTheme) Color(0xFF3B230C) else Color(0xFFFFF3E0),
           modifier = Modifier.fillMaxWidth(),
         ) {
           Text(
@@ -158,7 +183,7 @@ fun ResultsScreen(
               missingLabel = WeatherClassifier.missingDataLabel(language),
             ),
             style = MaterialTheme.typography.labelMedium,
-            color = Color(0xFFE65100),
+            color = if (isDarkTheme) Color(0xFFFFB74D) else Color(0xFFE65100),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
           )
         }
@@ -173,6 +198,8 @@ fun ResultsScreen(
         OsmRouteMapView(
           plan = plan,
           language = language,
+          distanceUnit = distanceUnit,
+          isDarkTheme = isDarkTheme,
           selectedStopIndex = selectedStopIndex,
           recenterTrigger = recenterTrigger,
           onSelectStop = onSelectStop,
@@ -182,7 +209,7 @@ fun ResultsScreen(
         // Severity legend & count overlay (top-left)
         Surface(
           shape = RoundedCornerShape(10.dp),
-          color = Color.White.copy(alpha = 0.93f),
+          color = overlayBg,
           shadowElevation = 3.dp,
           modifier = Modifier
             .align(Alignment.TopStart)
@@ -196,14 +223,17 @@ fun ResultsScreen(
             LegendItem(
               color = ColorGoodGreen,
               label = "${Severity.GOOD.label(language)} ($goodCount)",
+              textColor = overlayInk,
             )
             LegendItem(
               color = ColorCautionYellow,
               label = "${Severity.CAUTION.label(language)} ($cautionCount)",
+              textColor = overlayInk,
             )
             LegendItem(
               color = ColorBadRed,
               label = "${Severity.BAD.label(language)} ($badCount)",
+              textColor = overlayInk,
             )
           }
         }
@@ -228,13 +258,13 @@ fun ResultsScreen(
         // OSM Attribution badge (bottom-right)
         Surface(
           shape = RoundedCornerShape(topStart = 6.dp),
-          color = Color.White.copy(alpha = 0.85f),
+          color = overlayBg,
           modifier = Modifier.align(Alignment.BottomEnd),
         ) {
           Text(
             text = "© OpenStreetMap",
             style = MaterialTheme.typography.labelSmall,
-            color = TableInkSecondary,
+            color = overlaySubInk,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
           )
         }
@@ -244,15 +274,18 @@ fun ResultsScreen(
 
       // TIMELINE TABLE SECTION: 40% of screen height
       val horizontalScroll = rememberScrollState()
+      val tableContainerBg = if (isDarkTheme) DarkTableContainerBg else LightTableContainerBg
+      val dividerColor = if (isDarkTheme) DarkTableDivider else LightTableDivider
+
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .weight(0.4f)
-          .background(Color(0xFFF7F8FA))
+          .background(tableContainerBg)
           .horizontalScroll(horizontalScroll),
       ) {
-        TimelineHeaderRow(strings = strings)
-        HorizontalDivider(color = Color(0xFFCFD8DC))
+        TimelineHeaderRow(strings = strings, isDarkTheme = isDarkTheme)
+        HorizontalDivider(color = dividerColor)
 
         LazyColumn(
           state = tableListState,
@@ -265,6 +298,8 @@ fun ResultsScreen(
             TimelineStopRow(
               stop = stop,
               language = language,
+              distanceUnit = distanceUnit,
+              isDarkTheme = isDarkTheme,
               isSelected = stop.point.index == selectedStopIndex,
               onClick = {
                 val nextSelection =
@@ -272,7 +307,7 @@ fun ResultsScreen(
                 onSelectStop(nextSelection)
               },
             )
-            HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 0.6.dp)
+            HorizontalDivider(color = dividerColor, thickness = 0.6.dp)
           }
         }
       }
@@ -281,7 +316,11 @@ fun ResultsScreen(
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String) {
+private fun LegendItem(
+  color: Color,
+  label: String,
+  textColor: Color,
+) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(
       modifier = Modifier
@@ -293,37 +332,47 @@ private fun LegendItem(color: Color, label: String) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelSmall,
-      color = TableInkDark,
+      color = textColor,
       fontWeight = FontWeight.Medium,
     )
   }
 }
 
 @Composable
-private fun TimelineHeaderRow(strings: AppStrings) {
+private fun TimelineHeaderRow(
+  strings: AppStrings,
+  isDarkTheme: Boolean,
+) {
+  val headerBg = if (isDarkTheme) DarkTableHeaderBg else LightTableHeaderBg
+  val headerInk = if (isDarkTheme) DarkInkPrimary else LightInkPrimary
+
   Row(
     modifier = Modifier
-      .background(Color(0xFFECEFF1))
+      .background(headerBg)
       .padding(vertical = 8.dp, horizontal = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    HeaderCell(strings.colArrival, ColArrivalWidth)
-    HeaderCell(strings.colDistance, ColDistWidth)
-    HeaderCell(strings.colCoordinates, ColCoordsWidth)
-    HeaderCell(strings.colCondition, ColConditionWidth)
-    HeaderCell(strings.colTemp, ColTempWidth)
-    HeaderCell(strings.colWind, ColWindWidth)
-    HeaderCell(strings.colPrecip, ColPrecipWidth)
+    HeaderCell(strings.colArrival, ColArrivalWidth, headerInk)
+    HeaderCell(strings.colDistance, ColDistWidth, headerInk)
+    HeaderCell(strings.colPlace, ColPlaceWidth, headerInk)
+    HeaderCell(strings.colCondition, ColConditionWidth, headerInk)
+    HeaderCell(strings.colTemp, ColTempWidth, headerInk)
+    HeaderCell(strings.colWind, ColWindWidth, headerInk)
+    HeaderCell(strings.colPrecip, ColPrecipWidth, headerInk)
   }
 }
 
 @Composable
-private fun HeaderCell(text: String, width: Dp) {
+private fun HeaderCell(
+  text: String,
+  width: Dp,
+  inkColor: Color,
+) {
   Text(
     text = text,
     style = MaterialTheme.typography.labelMedium,
     fontWeight = FontWeight.Bold,
-    color = TableInkDark,
+    color = inkColor,
     modifier = Modifier
       .width(width)
       .padding(end = 8.dp),
@@ -334,26 +383,40 @@ private fun HeaderCell(text: String, width: Dp) {
 private fun TimelineStopRow(
   stop: RouteWeatherStop,
   language: AppLanguage,
+  distanceUnit: DistanceUnit,
+  isDarkTheme: Boolean,
   isSelected: Boolean,
   onClick: () -> Unit,
 ) {
-  val bgColor = when (stop.weather.severity) {
-    Severity.BAD -> RowBgBad
-    Severity.CAUTION -> RowBgCaution
-    Severity.GOOD -> RowBgGood
+  val bgColor = if (isDarkTheme) {
+    when (stop.weather.severity) {
+      Severity.BAD -> DarkRowBgBad
+      Severity.CAUTION -> DarkRowBgCaution
+      Severity.GOOD -> DarkRowBgGood
+    }
+  } else {
+    when (stop.weather.severity) {
+      Severity.BAD -> LightRowBgBad
+      Severity.CAUTION -> LightRowBgCaution
+      Severity.GOOD -> LightRowBgGood
+    }
   }
 
+  val primaryInk = if (isDarkTheme) DarkInkPrimary else LightInkPrimary
+  val secondaryInk = if (isDarkTheme) DarkInkSecondary else LightInkSecondary
+  val selectionBorderColor = if (isDarkTheme) Color(0xFF64B5F6) else Color(0xFF1565C0)
+
   val severityDotColor = when (stop.weather.severity) {
-    Severity.BAD -> ColorBadRed
+    Severity.BAD -> if (isDarkTheme) Color(0xFFEF5350) else ColorBadRed
     Severity.CAUTION -> ColorCautionYellow
-    Severity.GOOD -> ColorGoodGreen
+    Severity.GOOD -> if (isDarkTheme) Color(0xFF66BB6A) else ColorGoodGreen
   }
 
   val rowModifier = Modifier
     .background(bgColor)
     .then(
       if (isSelected) {
-        Modifier.border(2.dp, Color(0xFF1565C0))
+        Modifier.border(2.dp, selectionBorderColor)
       } else {
         Modifier
       }
@@ -376,28 +439,30 @@ private fun TimelineStopRow(
         text = "#${stop.point.index + 1} ",
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,
-        color = TableInkSecondary,
+        color = secondaryInk,
       )
       Text(
         text = FormattingUtils.formatTableArrival(stop.point.arrivalTime, language),
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Medium,
-        color = TableInkDark,
+        color = primaryInk,
       )
     }
 
-    // 2. Distance km
+    // 2. Distance
     DataCell(
-      text = FormattingUtils.formatKm(stop.point.distanceKm, language),
+      text = FormattingUtils.formatKm(stop.point.distanceKm, language, distanceUnit),
       width = ColDistWidth,
+      inkColor = primaryInk,
       bold = true,
     )
 
-    // 3. Coordinates
+    // 3. Place / Nearest Place Name
     DataCell(
-      text = stop.point.location.formatLatLon(4),
-      width = ColCoordsWidth,
-      secondary = true,
+      text = stop.localizedPlaceName(language),
+      width = ColPlaceWidth,
+      inkColor = if (stop.place.isApproximate) secondaryInk else primaryInk,
+      bold = !stop.place.isApproximate,
     )
 
     // 4. Condition + Severity dot/label
@@ -419,14 +484,14 @@ private fun TimelineStopRow(
           text = stop.weather.localizedCondition(language),
           style = MaterialTheme.typography.bodySmall,
           fontWeight = FontWeight.SemiBold,
-          color = TableInkDark,
+          color = primaryInk,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = stop.weather.severity.label(language),
           style = MaterialTheme.typography.labelSmall,
-          color = TableInkSecondary,
+          color = secondaryInk,
         )
       }
     }
@@ -435,18 +500,21 @@ private fun TimelineStopRow(
     DataCell(
       text = FormattingUtils.formatTemperature(stop.weather.temperatureC, language),
       width = ColTempWidth,
+      inkColor = primaryInk,
     )
 
     // 6. Wind
     DataCell(
       text = FormattingUtils.formatWind(stop.weather.windSpeedKmh, language),
       width = ColWindWidth,
+      inkColor = primaryInk,
     )
 
     // 7. Precipitation
     DataCell(
       text = FormattingUtils.formatPrecipitation(stop.weather.precipitationMm, language),
       width = ColPrecipWidth,
+      inkColor = primaryInk,
     )
   }
 }
@@ -455,14 +523,14 @@ private fun TimelineStopRow(
 private fun DataCell(
   text: String,
   width: Dp,
+  inkColor: Color,
   bold: Boolean = false,
-  secondary: Boolean = false,
 ) {
   Text(
     text = text,
     style = MaterialTheme.typography.bodySmall,
     fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-    color = if (secondary) TableInkSecondary else TableInkDark,
+    color = inkColor,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
     modifier = Modifier
