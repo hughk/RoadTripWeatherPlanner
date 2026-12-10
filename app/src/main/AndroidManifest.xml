@@ -3,6 +3,7 @@
 
     <!-- Required for Nominatim, Photon, Open-Meteo, OSRM/Google Directions, and OSM map tiles -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Used to default the journey start field to the user's current location -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

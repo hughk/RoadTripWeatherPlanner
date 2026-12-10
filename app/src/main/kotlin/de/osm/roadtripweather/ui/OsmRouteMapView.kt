@@ -14,6 +14,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -86,6 +87,9 @@ fun OsmRouteMapView(
 
   DisposableEffect(lifecycleOwner, mapViewRef) {
     val map = mapViewRef
+    if (map != null && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+      map.onResume()
+    }
     val observer = LifecycleEventObserver { _, event ->
       when (event) {
         Lifecycle.Event.ON_RESUME -> map?.onResume()
@@ -96,10 +100,6 @@ fun OsmRouteMapView(
     lifecycleOwner.lifecycle.addObserver(observer)
     onDispose {
       lifecycleOwner.lifecycle.removeObserver(observer)
-      map?.let {
-        InfoWindow.closeAllInfoWindowsOn(it)
-        it.onDetach()
-      }
     }
   }
 
@@ -134,6 +134,7 @@ fun OsmRouteMapView(
         minZoomLevel = 4.0
         maxZoomLevel = 19.0
         isTilesScaledToDpi = true
+        setDestroyMode(false)
 
         setOnTouchListener { v, event ->
           when (event.actionMasked) {
@@ -173,13 +174,16 @@ fun OsmRouteMapView(
           onSelectStop = onSelectStop,
         )
         if (isNewPlan) {
-          mapView.post {
-            fitRouteBounds(mapView, plan)
-          }
+          fitRouteBounds(mapView, plan)
         } else if (selectedStopIndex != null) {
           markersRef.getOrNull(selectedStopIndex)?.showInfoWindow()
         }
       }
+    },
+    onRelease = { mapView ->
+      InfoWindow.closeAllInfoWindowsOn(mapView)
+      mapView.onPause()
+      mapView.onDetach()
     },
   )
 }
@@ -188,8 +192,10 @@ private fun applyMapTileTheme(mapView: MapView, isDarkTheme: Boolean) {
   val tilesOverlay = mapView.overlayManager.tilesOverlay
   if (isDarkTheme) {
     tilesOverlay.setColorFilter(DARK_OSM_TILE_FILTER)
-    tilesOverlay.loadingBackgroundColor = Color.parseColor("#14191E")
-    tilesOverlay.loadingLineColor = Color.parseColor("#262E36")
+    // TilesOverlay's color filter also applies to its loading grid colors, so keep
+    // them transparent to let the dark MapView background show through cleanly.
+    tilesOverlay.loadingBackgroundColor = Color.TRANSPARENT
+    tilesOverlay.loadingLineColor = Color.argb(36, 0, 0, 0)
     mapView.setBackgroundColor(Color.parseColor("#14191E"))
   } else {
     tilesOverlay.setColorFilter(null)
@@ -308,14 +314,49 @@ private fun fitRouteBounds(mapView: MapView, plan: TripWeatherPlan) {
   if (latSpan < 1e-4 && lonSpan < 1e-4) {
     mapView.controller.setZoom(13.0)
     mapView.controller.setCenter(allPoints.first())
-  } else {
-    val paddingPx = dpToPx(mapView.context, 42f)
+    mapView.invalidate()
+    return
+  }
+
+  // Always establish a valid center immediately so tiles/overlays are positioned
+  // even before the MapView completes its first Compose layout pass.
+  mapView.controller.setZoom(6.0)
+  mapView.controller.setCenter(bbox.centerWithDateLine)
+
+  val paddingPx = dpToPx(mapView.context, 42f)
+  val applyZoom: () -> Unit = {
     runCatching {
-      mapView.zoomToBoundingBox(bbox, true, paddingPx)
+      mapView.zoomToBoundingBox(bbox, false, paddingPx)
     }.onFailure {
-      mapView.controller.setZoom(7.0)
-      mapView.controller.setCenter(allPoints.first())
+      mapView.controller.setZoom(6.0)
+      mapView.controller.setCenter(bbox.centerWithDateLine)
     }
+    mapView.invalidate()
+  }
+
+  if (mapView.width > 0 && mapView.height > 0) {
+    applyZoom()
+  } else {
+    mapView.addOnLayoutChangeListener(
+      object : View.OnLayoutChangeListener {
+        override fun onLayoutChange(
+          v: View,
+          left: Int,
+          top: Int,
+          right: Int,
+          bottom: Int,
+          oldLeft: Int,
+          oldTop: Int,
+          oldRight: Int,
+          oldBottom: Int,
+        ) {
+          if (v.width > 0 && v.height > 0) {
+            v.removeOnLayoutChangeListener(this)
+            v.post { applyZoom() }
+          }
+        }
+      }
+    )
   }
 }
 
