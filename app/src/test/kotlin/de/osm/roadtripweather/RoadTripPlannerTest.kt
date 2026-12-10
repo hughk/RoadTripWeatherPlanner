@@ -2,11 +2,10 @@ package de.osm.roadtripweather
 
 import de.osm.roadtripweather.data.RoadTripApiClient
 import de.osm.roadtripweather.domain.AppLanguage
-import de.osm.roadtripweather.domain.BERLIN_ZONE
 import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.DistanceUnitMode
+import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
 import de.osm.roadtripweather.domain.GeocodedPlace
-import de.osm.roadtripweather.domain.GermanPlacesCatalog
 import de.osm.roadtripweather.domain.GeometryUtils
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.RouteGeometry
@@ -23,9 +22,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class RoadTripPlannerTest {
+
+  private val berlinZone: ZoneId = ZoneId.of("Europe/Berlin")
 
   @Test
   fun wmoDescriptions_matchGermanAndEnglishLabels() {
@@ -48,7 +50,6 @@ class RoadTripPlannerTest {
     assertEquals("km 125,4 der Strecke", FormattingUtils.formatPopupRouteKm(125.4, AppLanguage.DE))
     assertEquals("km 125.4 of route", FormattingUtils.formatPopupRouteKm(125.4, AppLanguage.EN))
 
-    // Distance units (system locale resolution + km/mi formatting)
     assertEquals(DistanceUnit.KM, DistanceUnitMode.fromLocale(java.util.Locale.GERMANY))
     assertEquals(DistanceUnit.MILES, DistanceUnitMode.fromLocale(java.util.Locale.US))
     assertEquals(DistanceUnit.MILES, DistanceUnitMode.fromLocale(java.util.Locale.UK))
@@ -74,23 +75,25 @@ class RoadTripPlannerTest {
   }
 
   @Test
-  fun nearestGermanPlaceCatalog_resolvesExactAndApproximateLabels() {
-    // Inside central Munich (< 6 km) -> exact name
-    val centralMunich = GermanPlacesCatalog.findNearest(LatLon(48.137, 11.576), AppLanguage.EN)
-    assertEquals("Munich", centralMunich.placeName)
-    assertFalse(centralMunich.isApproximate)
+  fun nearestEuropeanPlaceCatalog_resolvesCitiesAcrossEurope() {
+    val centralParis = EuropeanPlacesCatalog.findNearest(LatLon(48.858, 2.350), AppLanguage.EN)
+    assertEquals("Paris", centralParis.placeName)
+    assertFalse(centralParis.isApproximate)
 
-    // Rural highway stretch ~18 km north of Ingolstadt -> approximate ("near Ingolstadt" / "bei Ingolstadt")
-    val ruralA9 = GermanPlacesCatalog.findNearest(LatLon(48.920, 11.430), AppLanguage.EN)
+    val centralMilan = EuropeanPlacesCatalog.findNearest(LatLon(45.465, 9.190), AppLanguage.DE)
+    assertEquals("Mailand", centralMilan.placeName)
+    assertFalse(centralMilan.isApproximate)
+
+    val ruralA9 = EuropeanPlacesCatalog.findNearest(LatLon(48.920, 11.430), AppLanguage.EN)
     assertEquals("Ingolstadt", ruralA9.placeName)
     assertTrue(ruralA9.isApproximate)
     assertEquals(
       "near Ingolstadt",
-      GermanPlacesCatalog.formatPlaceWithProximity(ruralA9.placeName, ruralA9.isApproximate, AppLanguage.EN),
+      EuropeanPlacesCatalog.formatPlaceWithProximity(ruralA9.placeName, ruralA9.isApproximate, AppLanguage.EN),
     )
     assertEquals(
       "bei Ingolstadt",
-      GermanPlacesCatalog.formatPlaceWithProximity(ruralA9.placeName, ruralA9.isApproximate, AppLanguage.DE),
+      EuropeanPlacesCatalog.formatPlaceWithProximity(ruralA9.placeName, ruralA9.isApproximate, AppLanguage.DE),
     )
   }
 
@@ -101,33 +104,33 @@ class RoadTripPlannerTest {
     assertEquals(52.52, berlin!!.lat, 1e-6)
     assertEquals(13.405, berlin.lon, 1e-6)
 
-    assertNull(GeometryUtils.parseLiteralCoordinates("Pariser Platz 1, Berlin"))
+    assertNull(GeometryUtils.parseLiteralCoordinates("Champ de Mars 5, Paris"))
     assertNull(GeometryUtils.parseLiteralCoordinates("95.0, 13.4"))
   }
 
   @Test
   fun haversineAndEvenSampling_projectDistancesAndArrivalTimes() {
-    val berlin = LatLon(52.5200, 13.4050)
-    val hannover = LatLon(52.3759, 9.7320)
-    val koeln = LatLon(50.9375, 6.9603)
+    val paris = LatLon(48.8566, 2.3522)
+    val brussels = LatLon(50.8503, 4.3517)
+    val amsterdam = LatLon(52.3676, 4.9041)
 
     val route = RouteGeometry(
-      points = listOf(berlin, hannover, koeln),
-      totalDistanceMeters = 480_000.0,
-      totalDurationSeconds = 4 * 3600.0,
+      points = listOf(paris, brussels, amsterdam),
+      totalDistanceMeters = 510_000.0,
+      totalDurationSeconds = 5 * 3600.0,
       providerLabel = "OSRM",
     )
-    val departure = ZonedDateTime.of(2026, 12, 7, 8, 0, 0, 0, BERLIN_ZONE)
-    val samples = GeometryUtils.sampleRouteEvenly(route, sampleCount = 5, departureTime = departure)
+    val departure = ZonedDateTime.of(2026, 12, 7, 8, 0, 0, 0, berlinZone)
+    val samples = GeometryUtils.sampleRouteEvenly(route, sampleCount = 6, departureTime = departure)
 
-    assertEquals(5, samples.size)
+    assertEquals(6, samples.size)
     assertEquals(departure, samples[0].arrivalTime)
-    assertEquals(departure.plusHours(2), samples[2].arrivalTime)
-    assertEquals(departure.plusHours(4), samples[4].arrivalTime)
+    assertEquals(departure.plusHours(3), samples[3].arrivalTime)
+    assertEquals(departure.plusHours(5), samples[5].arrivalTime)
   }
 
   @Test
-  fun apiClient_streetAddressGeocodingReversePlaceNamesAndBatchedWeather() = runTest {
+  fun apiClient_europeanGeocodingReversePlaceNamesAndUtcWeather() = runTest {
     val server = MockWebServer()
     server.start()
     try {
@@ -141,21 +144,21 @@ class RoadTripPlannerTest {
         nominatimMinIntervalMs = 0L,
       )
 
-      // 1. Nominatim street address with house_number + road + city -> formatted "Pariser Platz 1, Berlin"
+      // 1. Nominatim European street address (Paris) with countrycodes including fr, gb, de, etc.
       server.enqueue(
         MockResponse().setResponseCode(200).setBody(
           """
           [
             {
-              "lat": "52.51627",
-              "lon": "13.37770",
+              "lat": "48.85661",
+              "lon": "2.35222",
               "name": "",
-              "display_name": "1, Pariser Platz, Mitte, Berlin, 10117, Deutschland",
+              "display_name": "5, Avenue Anatole France, Paris, 75007, France",
               "address": {
-                "house_number": "1",
-                "road": "Pariser Platz",
-                "postcode": "10117",
-                "city": "Berlin"
+                "house_number": "5",
+                "road": "Avenue Anatole France",
+                "postcode": "75007",
+                "city": "Paris"
               }
             }
           ]
@@ -163,18 +166,21 @@ class RoadTripPlannerTest {
         )
       )
 
-      val streetResolved = client.geocode("Pariser Platz 1, 10117 Berlin", AppLanguage.EN)
-      assertEquals("Pariser Platz 1, Berlin", streetResolved.displayName)
-      assertEquals(52.51627, streetResolved.location.lat, 1e-4)
+      val streetResolved = client.geocode("Avenue Anatole France 5, Paris", AppLanguage.EN)
+      assertEquals("Avenue Anatole France 5, Paris", streetResolved.displayName)
+      assertEquals(48.85661, streetResolved.location.lat, 1e-4)
       val nominatimReq = server.takeRequest()
-      assertEquals("1", nominatimReq.requestUrl?.queryParameter("addressdetails"))
+      val countryCodes = nominatimReq.requestUrl?.queryParameter("countrycodes").orEmpty()
+      assertTrue(countryCodes.contains("fr"))
+      assertTrue(countryCodes.contains("de"))
+      assertTrue(countryCodes.contains("gb"))
 
-      // 2. Checkpoint place-name resolution (3 points: Start, Midpoint via Photon Reverse, End)
-      val t0 = ZonedDateTime.of(2026, 12, 7, 10, 20, 0, 0, BERLIN_ZONE)
+      // 2. Checkpoint place-name resolution (Start Paris, Midpoint Brussels via Photon Reverse, End Amsterdam)
+      val t0 = ZonedDateTime.of(2026, 12, 7, 10, 20, 0, 0, berlinZone) // 09:20 UTC
       val pts = listOf(
-        SampledRoutePoint(0, LatLon(52.5163, 13.3777), 0.0, 0.0, t0),
-        SampledRoutePoint(1, LatLon(51.3400, 12.3750), 190.0, 0.5, t0.plusHours(2)),
-        SampledRoutePoint(2, LatLon(48.1371, 11.5754), 580.0, 1.0, t0.plusHours(5)),
+        SampledRoutePoint(0, LatLon(48.8566, 2.3522), 0.0, 0.0, t0),
+        SampledRoutePoint(1, LatLon(50.8503, 4.3517), 300.0, 0.5, t0.plusHours(3)), // 12:20 UTC
+        SampledRoutePoint(2, LatLon(52.3676, 4.9041), 510.0, 1.0, t0.plusHours(5)), // 14:20 UTC
       )
 
       server.enqueue(
@@ -183,8 +189,8 @@ class RoadTripPlannerTest {
           {
             "features": [
               {
-                "geometry": { "coordinates": [12.3731, 51.3397] },
-                "properties": { "city": "Leipzig", "countrycode": "DE" }
+                "geometry": { "coordinates": [4.3517, 50.8503] },
+                "properties": { "city": "Brussels", "countrycode": "BE" }
               }
             ]
           }
@@ -192,33 +198,37 @@ class RoadTripPlannerTest {
         )
       )
 
-      val originPlace = GeocodedPlace("Start", "Pariser Platz 1, Berlin", pts[0].location, "OSM")
-      val destPlace = GeocodedPlace("End", "Marienplatz 1, Munich", pts[2].location, "OSM")
+      val originPlace = GeocodedPlace("Start", "Avenue Anatole France 5, Paris", pts[0].location, "OSM")
+      val destPlace = GeocodedPlace("End", "Dam 1, Amsterdam", pts[2].location, "OSM")
       val resolvedPlaces = client.resolveRoutePlaceNames(pts, originPlace, destPlace, AppLanguage.EN)
 
-      assertEquals("Pariser Platz 1, Berlin", resolvedPlaces[0].formatted(AppLanguage.EN))
-      assertEquals("Leipzig", resolvedPlaces[1].formatted(AppLanguage.EN))
-      assertEquals("Marienplatz 1, Munich", resolvedPlaces[2].formatted(AppLanguage.EN))
-      server.takeRequest() // Photon reverse request for midpoint
+      assertEquals("Avenue Anatole France 5, Paris", resolvedPlaces[0].formatted(AppLanguage.EN))
+      assertEquals("Brussels", resolvedPlaces[1].formatted(AppLanguage.EN))
+      assertEquals("Dam 1, Amsterdam", resolvedPlaces[2].formatted(AppLanguage.EN))
+      server.takeRequest()
 
-      // 3. Single batched Open-Meteo request for those 3 points
+      // 3. Single batched Open-Meteo request in GMT (UTC) matched against CET (UTC+1) arrival times
       server.enqueue(
         MockResponse().setResponseCode(200).setBody(
           """
           [
-            {"hourly":{"time":["2026-12-07T10:00"],"temperature_2m":[4.5],"precipitation":[0.0],"wind_speed_10m":[12.0],"weather_code":[0]}},
-            {"hourly":{"time":["2026-12-07T12:00"],"temperature_2m":[3.2],"precipitation":[1.4],"wind_speed_10m":[22.0],"weather_code":[61]}},
-            {"hourly":{"time":["2026-12-07T15:00"],"temperature_2m":[5.8],"precipitation":[0.0],"wind_speed_10m":[10.0],"weather_code":[2]}}
+            {"hourly":{"time":["2026-12-07T09:00","2026-12-07T10:00"],"temperature_2m":[4.5,5.0],"precipitation":[0.0,0.0],"wind_speed_10m":[12.0,14.0],"weather_code":[0,1]}},
+            {"hourly":{"time":["2026-12-07T12:00","2026-12-07T13:00"],"temperature_2m":[3.2,3.5],"precipitation":[1.4,0.2],"wind_speed_10m":[22.0,18.0],"weather_code":[61,3]}},
+            {"hourly":{"time":["2026-12-07T14:00","2026-12-07T15:00"],"temperature_2m":[5.8,6.0],"precipitation":[0.0,0.0],"wind_speed_10m":[10.0,9.0],"weather_code":[2,0]}}
           ]
           """.trimIndent()
         )
       )
 
       val forecasts = client.fetchBatchedWeather(pts, AppLanguage.EN)
+      val weatherReq = server.takeRequest()
+      assertEquals("GMT", weatherReq.requestUrl?.queryParameter("timezone"))
+
       assertEquals(3, forecasts.size)
       assertEquals("Clear/Sunny", forecasts[0].localizedCondition(AppLanguage.EN))
       assertEquals("Slight rain", forecasts[1].localizedCondition(AppLanguage.EN))
       assertEquals(Severity.BAD, forecasts[1].severity)
+      assertEquals("Partly cloudy", forecasts[2].localizedCondition(AppLanguage.EN))
     } finally {
       server.shutdown()
     }

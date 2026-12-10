@@ -1,10 +1,7 @@
 package de.osm.roadtripweather.domain
 
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
-
-val BERLIN_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
 
 /** Geographic coordinate in WGS84 degrees (latitude, longitude). */
 data class LatLon(
@@ -162,7 +159,7 @@ data class ResolvedPlaceLabel(
   val isApproximate: Boolean,
 ) {
   fun formatted(language: AppLanguage): String =
-    GermanPlacesCatalog.formatPlaceWithProximity(
+    EuropeanPlacesCatalog.formatPlaceWithProximity(
       placeName = baseName,
       isApproximate = isApproximate,
       language = language,

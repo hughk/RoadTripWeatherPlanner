@@ -1,37 +1,38 @@
-# Road Trip Weather Planner (Android • OSM • EN / DE) — `v.002`
+# Road Trip Weather Planner (Android • OSM • Europe) — `v.003`
 
-A complete native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, and **osmdroid** that plans a door-to-door drive in Germany and displays the **projected hourly weather along the route at the estimated hour you pass through each area**. All default data sources are free and require **no API key**.
-
----
-
-## What's New in `v.002`
-
-1. **Full Street-Address Entry & Live OSM Autocomplete**
-   - Enter full street addresses, house numbers, postcodes, landmarks/POIs, or town names for both journey start and end (e.g. `Pariser Platz 1, 10117 Berlin` → `Marienplatz 1, 80331 München`).
-   - Live debounced address suggestions powered by **Komoot Photon (OSM)** (`bbox` Germany) + structured **Nominatim (`addressdetails=1`)** forward geocoding.
-2. **Start Defaults to Current Location**
-   - Automatically detects the device's current GPS/network location on startup (`DeviceLocationProvider`, no Google Play Services required) and reverse-geocodes it via OSM into your current street address / place name.
-   - Includes a 1-tap **`📍 Current Location` / `📍 Mein Standort`** button to re-fetch anytime.
-3. **Place Names & Nearest Place Names Replace Raw Coordinates**
-   - Raw `lat, lon` strings are completely replaced across the timeline table (**`Place / Near`** / **`Ort / Nähe`** column) and map marker popups (`Start • ...`, `#4 • near Bayreuth` / `bei Bayreuth`, `End • ...`).
-   - Intermediate highway checkpoints are reverse-geocoded concurrently via **Photon Reverse** (`radius=25 km`) with an offline 80-city `GermanPlacesCatalog` fallback so raw coordinates never appear.
-4. **Settings Page for Theme, Language & Distance Units (System Defaults)**
-   - **Appearance** (`System default` / `Light` / `Dark`), **Language** (`System default` / `English` / `Deutsch`), and **Distance units** (`System default` / `Kilometers (km)` / `Miles (mi)`) all default to your Android system settings and live on a dedicated **Settings** page (`⚙️` in the top app bar) rather than cluttering the main screens.
-   - Features hue-preserving Dark Mode OpenStreetMap tiles (`DARK_OSM_TILE_FILTER`), dark marker `InfoWindow` popups, and dark crimson/amber severity row tints (`#38181c` / `#332a11`).
+A complete native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, and **osmdroid** that plans a door-to-door drive **anywhere in Europe** and displays the **projected hourly weather along the route at the estimated hour you pass through each area**. All default data sources are free and require **no API key**.
 
 ---
 
-## Core Workflow & Prototype Parity
+## What's New in `v.003`
 
-- **Routing**: Free public **OSRM** (`overview=full&geometries=geojson`) by default, plus optional **Google Maps Directions** mode (with user-supplied API key).
-- **Even Distance Sampling**: Haversine cumulative distances along the polyline (`step = total_distance / (N - 1)`) and proportional arrival-time projection (`departure + fraction * duration`).
-- **Single Batched Weather Call**: One comma-separated **Open-Meteo** request (`hourly=temperature_2m,precipitation,wind_speed_10m,weather_code&timezone=Europe/Berlin&forecast_days=16`).
+1. **Europe-Wide Geocoding & Address Autocomplete**
+   - Expanded Nominatim (`countrycodes`) and Komoot Photon (`bbox=-25.0,34.5,45.0,71.5`) from Germany-only to **all of Europe**.
+   - Supports full street addresses, postcodes, landmarks, and towns across European borders (e.g. `Champ de Mars 5, Paris` → `Dam, Amsterdam`, `Berlin` → `Prague`, `Munich` → `Milan`, `London` → `Edinburgh`).
+2. **Timezone-Accurate European Weather (`GMT` / `UTC` + Local Clock)**
+   - Open-Meteo batched weather requests now use `timezone=GMT` so cross-timezone European routes (e.g. UK `UTC+0` → France/Germany `UTC+1` → Greece/Finland `UTC+2`) match hourly forecasts accurately without timezone drift.
+   - Departure and arrival times use the device's local `ZoneId.systemDefault()`.
+3. **European Nearest-Place Fallback (`EuropeanPlacesCatalog`)**
+   - Replaced the Germany-only fallback catalog with **130+ European cities and regional hubs** so rural highway checkpoints anywhere in Europe resolve to meaningful names (`near Lyon` / `bei Lyon`) instead of raw coordinates.
+4. **Expanded Route Sampling (`5–40` Checkpoints)**
+   - Increased the checkpoint slider to **40** to support longer multi-country European road trips.
+
+---
+
+## Core Features (`v.001` – `v.003`)
+
+- **Start Defaults to Current Location**: Automatically detects your GPS/network location on startup (`DeviceLocationProvider`) and reverse-geocodes it into your current street address, with a 1-tap `📍 Current Location` button.
+- **Routing**: Free public **OSRM** (`overview=full&geometries=geojson`) by default, plus optional **Google Maps Directions** mode (user-supplied API key).
+- **Even Distance Sampling**: Haversine cumulative distances along the route polyline (`step = total_distance / (N - 1)`) and proportional arrival-time projection.
 - **Severity Rules & Colors**:
   - **Bad / Schlecht (`#c62828`, row `#ffebee`)**: WMO `weather_code` in `51–99` **OR** `precipitation > 0.5 mm`.
   - **Caution / Vorsicht (`#f9a825`, row `#fffde7`)**: WMO `weather_code` in `{1, 2, 3, 45, 48}` **OR** `wind > 30 km/h`.
   - **Good / Gut (`#2e7d32`)**: everything else.
-- **Bilingual (`EN` / `DE`)**: Auto-detects system language on startup with an instant **`DE | EN`** toggle in the `TopAppBar`.
-- **Interactive UI Preview**: Open [`docs/ui-mockup.html`](docs/ui-mockup.html) in any browser to explore the `v.002` screens interactively.
+- **Settings Page (`⚙️`)**:
+  - **Appearance**: `System default` / `Light` / `Dark` (with hue-preserving Dark Mode OSM map tiles).
+  - **Language**: `System default` / `English` / `Deutsch`.
+  - **Distance units**: `System default` / `Kilometers (km)` / `Miles (mi)`.
+- **Interactive UI Preview**: Open [`docs/ui-mockup.html`](docs/ui-mockup.html) in any browser to explore the `v.003` Europe screens interactively.
 
 ---
 

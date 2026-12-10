@@ -1,10 +1,10 @@
 package de.osm.roadtripweather.ui
 
 import de.osm.roadtripweather.domain.AppLanguage
-import de.osm.roadtripweather.domain.BERLIN_ZONE
 import de.osm.roadtripweather.domain.DistanceUnit
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -26,11 +26,11 @@ object FormattingUtils {
 
   /** Formats projected arrival time for marker popup: `weekday, dd.mm.yyyy HH:mm`. */
   fun formatPopupArrival(time: ZonedDateTime, lang: AppLanguage = AppLanguage.DE): String =
-    time.withZoneSameInstant(BERLIN_ZONE).format(popupArrivalFormatter(lang))
+    time.withZoneSameInstant(ZoneId.systemDefault()).format(popupArrivalFormatter(lang))
 
   /** Formats projected arrival time for timeline table. */
   fun formatTableArrival(time: ZonedDateTime, lang: AppLanguage = AppLanguage.DE): String =
-    time.withZoneSameInstant(BERLIN_ZONE).format(tableArrivalFormatter(lang))
+    time.withZoneSameInstant(ZoneId.systemDefault()).format(tableArrivalFormatter(lang))
 
   fun formatDate(date: LocalDate, lang: AppLanguage = AppLanguage.DE): String =
     date.format(dateOnlyFormatter(lang))

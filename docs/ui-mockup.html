@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Road Trip Weather Planner v.002 — Android UI Mockup</title>
+  <title>Road Trip Weather Planner v.003 — Europe Android UI Mockup</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5 select-none">
@@ -13,7 +13,7 @@
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
         <div id="top-banner-title" class="text-sm font-semibold text-[var(--foreground)]">
-          Road Trip Weather Planner v.002 — Interactive Android Screen Mockup
+          Road Trip Weather Planner v.003 — Europe Interactive Mockup
         </div>
         <div id="top-banner-sub" class="text-xs text-[var(--muted-foreground)]">
           Defaults from system theme &amp; language • Tap ⚙️ on any screen to open Settings.
@@ -97,7 +97,7 @@
 
               <div class="relative">
                 <label id="lbl-origin" class="block text-xs font-medium mb-1"></label>
-                <input id="origin-field" type="text" value="Unter den Linden 77, 10117 Berlin"
+                <input id="origin-field" type="text" value="Champ de Mars 5, 75007 Paris"
                   oninput="onOriginTyped(this.value)"
                   class="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none" />
                 <div id="origin-AC" class="hidden mt-1 rounded-lg border shadow-md overflow-hidden"></div>
@@ -105,7 +105,7 @@
 
               <div class="relative">
                 <label id="lbl-dest" class="block text-xs font-medium mb-1"></label>
-                <input id="dest-field" type="text" value="Marienplatz 1, 80331 Munich"
+                <input id="dest-field" type="text" value="Dam, 1012 JS Amsterdam"
                   oninput="onDestTyped(this.value)"
                   class="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none" />
                 <div id="dest-AC" class="hidden mt-1 rounded-lg border shadow-md overflow-hidden"></div>
@@ -220,44 +220,59 @@
           <div class="relative w-full overflow-hidden" style="height:58%;">
 
             <svg id="osm-svg" viewBox="0 0 380 420" class="w-full h-full block" onclick="clearSelection()">
+              <!-- Atlantic / North / Mediterranean Sea -->
               <rect id="map-sea" x="0" y="0" width="380" height="420" />
-              <rect id="map-neighbor" x="0" y="42" width="380" height="378" />
+              <rect id="map-neighbor" x="0" y="0" width="0" height="0" opacity="0" />
 
+              <!-- Great Britain & Ireland -->
+              <polygon id="map-uk-land"
+                points="66,94 84,82 96,108 102,144 108,176 92,196 58,202 64,174 72,148 58,122"
+                stroke-width="1.2" />
+              <polygon id="map-ie-land"
+                points="32,140 52,134 56,166 38,176 24,162"
+                stroke-width="1.2" />
+
+              <!-- Continental Europe + Scandinavia -->
               <polygon id="map-de-land"
-                points="145,28 188,36 225,26 268,48 286,92 308,148 318,205 276,238 298,295 288,358 252,388 185,392 128,386 102,368 96,315 68,285 64,218 76,162 94,104 128,82 136,48"
-                stroke-width="1.5" stroke-dasharray="4,2" />
+                points="158,36 188,22 222,28 242,68 232,102 204,116 176,104 166,124 218,128 288,124 358,130 374,210 356,286 318,324 294,378 272,340 264,302 228,334 212,386 196,356 178,314 146,298 112,318 92,374 44,378 28,336 46,288 76,256 70,224 108,208 148,180 176,144"
+                stroke-width="1.5" stroke-dasharray="3,2" />
 
+              <!-- Alps & Pyrenees -->
               <g id="map-forests">
-                <ellipse cx="185" cy="195" rx="34" ry="18" opacity="0.8" />
-                <ellipse cx="122" cy="348" rx="22" ry="34" opacity="0.85" />
-                <ellipse cx="282" cy="285" rx="24" ry="28" opacity="0.8" />
-                <polygon points="130,382 288,368 296,408 118,408" opacity="0.9" />
+                <ellipse cx="195" cy="274" rx="46" ry="15" opacity="0.85" />
+                <ellipse cx="96" cy="314" rx="28" ry="10" opacity="0.8" />
+                <ellipse cx="204" cy="68" rx="22" ry="30" opacity="0.8" />
               </g>
 
-              <g id="map-rivers" fill="none" stroke-width="2.0">
-                <path d="M 122,386 Q 108,330 96,272 T 76,188" />
-                <path d="M 295,212 Q 252,165 208,118 T 152,66" />
-                <path d="M 145,356 Q 215,342 296,328" />
+              <!-- Major Rivers (Rhine, Danube, Loire) -->
+              <g id="map-rivers" fill="none" stroke-width="1.6">
+                <path d="M 152,184 Q 168,224 182,268" />
+                <path d="M 186,258 Q 252,256 326,286" />
+                <path d="M 88,256 Q 112,248 134,252" />
               </g>
 
-              <g id="map-highways" stroke-width="1.6" fill="none" opacity="0.85">
-                <path d="M 158,72 L 166,155 L 154,258 L 136,336" />
-                <path d="M 86,202 L 166,155 L 268,136" />
-                <path d="M 86,202 L 138,258 L 236,306 L 244,362" />
-                <path d="M 268,136 L 248,214 L 228,286 L 244,362" />
-                <path d="M 138,258 L 228,228 L 292,208" />
-                <path d="M 158,72 L 238,58 L 268,136" />
+              <!-- European E-road network -->
+              <g id="map-highways" stroke-width="1.4" fill="none" opacity="0.82">
+                <path d="M 88,184 L 128,228 L 154,182 L 222,184 L 288,182" />
+                <path d="M 128,228 L 156,286 L 194,316 L 214,352" />
+                <path d="M 222,184 L 212,248 L 194,316" />
+                <path d="M 222,184 L 238,224 L 266,262" />
+                <path d="M 88,184 L 78,108" />
               </g>
 
-              <g id="map-labels" font-size="12" font-weight="600">
-                <text x="164" y="70">Hamburg</text>
-                <text x="274" y="139">Berlin</text>
-                <text id="map-city-koeln" x="44" y="216">Cologne</text>
-                <text x="108" y="272">Frankfurt</text>
-                <text x="294" y="214">Dresden</text>
-                <text x="112" y="338">Stuttgart</text>
-                <text id="map-city-muenchen" x="248" y="378">Munich</text>
-                <text x="222" y="54">Rostock</text>
+              <!-- European Reference City Labels -->
+              <g id="map-labels" font-size="11.5" font-weight="600">
+                <text x="64" y="102">Edinburgh</text>
+                <text x="68" y="198">London</text>
+                <text x="98" y="236">Paris</text>
+                <text x="148" y="176">Amsterdam</text>
+                <text x="226" y="182">Berlin</text>
+                <text x="242" y="226" id="map-city-prague">Prague</text>
+                <text id="map-city-muenchen" x="194" y="256">Munich</text>
+                <text id="map-city-milan" x="172" y="302">Milan</text>
+                <text x="48" y="346">Madrid</text>
+                <text x="292" y="184">Warsaw</text>
+                <text id="map-city-koeln" x="218" y="358">Rome</text>
               </g>
 
               <polyline id="route-casing" points="" fill="none" stroke-width="7.5"
@@ -398,33 +413,33 @@
 
   <script>
     const SAMPLE_ADDRESS_BOOK = [
-      "Unter den Linden 77, 10117 Berlin",
+      "Champ de Mars 5, 75007 Paris",
+      "Dam 1, 1012 JS Amsterdam",
       "Pariser Platz 1, 10117 Berlin",
-      "Friedrichstraße 100, 10117 Berlin",
+      "Staroměstské náměstí, 110 00 Praha",
       "Marienplatz 1, 80331 München",
-      "Platz der Deutschen Einheit 4, 20457 Hamburg",
-      "Domkloster 4, 50667 Köln",
-      "Römerberg 23, 60311 Frankfurt am Main",
-      "Neumarkt 2, 01067 Dresden"
+      "Piazza del Duomo, 20122 Milano",
+      "10 Downing Street, London",
+      "Edinburgh Castle, Edinburgh"
     ];
 
     const I18N = {
       en: {
-        bannerTitle: "Road Trip Weather Planner v.002 — Interactive Android Screen Mockup",
-        bannerSub: "Defaults from system theme & language • Tap ⚙️ on any screen to open Settings.",
+        bannerTitle: "Road Trip Weather Planner v.003 — Europe Interactive Mockup",
+        bannerSub: "Europe-wide OSM & UTC weather • Defaults from system settings • Tap ⚙️ for Settings.",
         tabResults: "Results Screen",
         tabInput: "Input Screen",
         tabSettings: "⚙️ Settings",
         tabBoth: "Side-by-Side",
         appTitle: "Road Trip Weather Planner",
-        appSub: "Door-to-door address routing & road weather",
+        appSub: "Door-to-door address routing & weather across Europe (OSM)",
         secRoute: "1. Start & End Addresses",
         gpsBtn: "📍 Current Location",
         gpsBadge: "Defaulted to your current street address via GPS + OSM",
         originLbl: "Start address or place (defaults to Current Location)",
         destLbl: "Destination address or place",
-        presetsLbl: "Quick address presets:",
-        secDep: "2. Departure Time (Europe/Berlin)",
+        presetsLbl: "Quick European presets:",
+        secDep: "2. Departure Time",
         now: "Now",
         horizon: "Hourly forecast up to ~16 days ahead",
         simOor: "Test >16d",
@@ -434,7 +449,7 @@
         googleSub: "Default is OSRM (free, no API key required)",
         googleHint: "Your key stays on-device and is only sent to Google Directions.",
         calcBtn: "Plan Route & Weather",
-        footer: "Version v.002 • Data sources: Nominatim & Photon (OSM) • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap",
+        footer: "Version v.003 • Data sources: Nominatim & Photon (OSM) • Routing via OSRM • Weather via Open-Meteo • Map tiles © OpenStreetMap",
         back: "← Edit",
         approx: "est.",
         fitRoute: "Fit Route",
@@ -456,7 +471,9 @@
         sevBad: "Bad",
         nearPrefix: "near ",
         cityMunich: "Munich",
-        cityCologne: "Cologne",
+        cityCologne: "Rome",
+        cityPrague: "Prague",
+        cityMilan: "Milan",
         setTitle: "Settings",
         setThemeHeading: "Appearance",
         setThemeSub: "Defaults to your Android system theme.",
@@ -474,7 +491,7 @@
         distKm: "Kilometers (km)",
         distMi: "Miles (mi)",
         setAboutHeading: "About",
-        setAboutBody: "Road Trip Weather Planner v.002 • OpenStreetMap (Nominatim & Photon), OSRM routing, and Open-Meteo 16-day hourly forecasts.",
+        setAboutBody: "Road Trip Weather Planner v.003 • Europe-wide routing with OpenStreetMap (Nominatim & Photon), OSRM, and Open-Meteo 16-day hourly forecasts.",
         weekdaysLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
         weekdaysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
         oorWarning: (cnt, tot) => `Warning: ${cnt} of ${tot} route points are beyond Open-Meteo's 16-day forecast horizon and show "no data".`,
@@ -498,21 +515,21 @@
         }
       },
       de: {
-        bannerTitle: "Road Trip Wetterplaner v.002 — Interaktives Android Screen-Mockup",
-        bannerSub: "Folgt standardmäßig Systemdesign & -sprache • Tippe auf ⚙️ für Einstellungen.",
+        bannerTitle: "Road Trip Wetterplaner v.003 — Europa Interaktives Mockup",
+        bannerSub: "Europaweites OSM-Routing & UTC-Wetter • Standardmäßig Systemwerte • Tippe auf ⚙️.",
         tabResults: "Ergebnis-Screen",
         tabInput: "Eingabe-Screen",
         tabSettings: "⚙️ Einstellungen",
         tabBoth: "Beide nebeneinander",
         appTitle: "Road Trip Wetterplaner",
-        appSub: "Adressen-Routing & Straßenwetter (OSM)",
+        appSub: "Adressen-Routing & Wetter in ganz Europa (OSM)",
         secRoute: "1. Start- & Zieladresse",
         gpsBtn: "📍 Mein Standort",
         gpsBadge: "Automatisch auf aktuelle Straßenadresse gesetzt (GPS + OSM)",
         originLbl: "Startadresse oder Ort (Standard: Aktueller Standort)",
         destLbl: "Zieladresse oder Ort",
-        presetsLbl: "Schnellauswahl (Adressen):",
-        secDep: "2. Abfahrtszeit (Europe/Berlin)",
+        presetsLbl: "Schnellauswahl (Europa):",
+        secDep: "2. Abfahrtszeit",
         now: "Jetzt",
         horizon: "Vorhersagehorizont: bis ca. 16 Tage",
         simOor: ">16 Tage testen",
@@ -522,7 +539,7 @@
         googleSub: "Standard ist OSRM (kostenlos, ohne API-Key)",
         googleHint: "Der Schlüssel bleibt lokal auf dem Gerät.",
         calcBtn: "Route & Wetter berechnen",
-        footer: "Version v.002 • Datenquellen: Nominatim & Photon (OSM) • Routing via OSRM • Wetter via Open-Meteo • Karten © OpenStreetMap",
+        footer: "Version v.003 • Datenquellen: Nominatim & Photon (OSM) • Routing via OSRM • Wetter via Open-Meteo • Karten © OpenStreetMap",
         back: "← Eingabe",
         approx: "ca.",
         fitRoute: "Ganze Route",
@@ -544,7 +561,9 @@
         sevBad: "Schlecht",
         nearPrefix: "bei ",
         cityMunich: "München",
-        cityCologne: "Köln",
+        cityCologne: "Rom",
+        cityPrague: "Prag",
+        cityMilan: "Mailand",
         setTitle: "Einstellungen",
         setThemeHeading: "Darstellung",
         setThemeSub: "Standardmäßig wird das Systemdesign von Android verwendet.",
@@ -562,7 +581,7 @@
         distKm: "Kilometer (km)",
         distMi: "Meilen (mi)",
         setAboutHeading: "Über die App",
-        setAboutBody: "Road Trip Wetterplaner v.002 • OpenStreetMap (Nominatim & Photon), OSRM-Routing und Open-Meteo 16-Tage-Vorhersage.",
+        setAboutBody: "Road Trip Wetterplaner v.003 • Europaweites Routing mit OpenStreetMap (Nominatim & Photon), OSRM und Open-Meteo 16-Tage-Vorhersage.",
         weekdaysLong: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
         weekdaysShort: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
         oorWarning: (cnt, tot) => `Warnung: ${cnt} von ${tot} Routenpunkten liegen außerhalb des 16-Tage-Vorhersagehorizonts und zeigen „keine Daten“.`,
@@ -589,57 +608,69 @@
 
     const PRESETS = [
       {
-        chipEn: "Brandenburg Gate → Marienplatz",
-        chipDe: "Brandenburger Tor → Marienplatz",
-        originDe: "Unter den Linden 77, 10117 Berlin",
-        originEn: "Unter den Linden 77, 10117 Berlin",
-        destDe: "Marienplatz 1, 80331 München",
-        destEn: "Marienplatz 1, 80331 Munich",
-        distanceKm: 584.8,
-        durationMin: 342,
+        chipEn: "Paris → Amsterdam",
+        chipDe: "Paris → Amsterdam",
+        originDe: "Champ de Mars 5, 75007 Paris",
+        originEn: "Champ de Mars 5, 75007 Paris",
+        destDe: "Dam, 1012 JS Amsterdam",
+        destEn: "Dam, 1012 JS Amsterdam",
+        distanceKm: 508.4,
+        durationMin: 325,
         waypoints: [
-          { x: 268, y: 136, placeEn: "Potsdam", placeDe: "Potsdam", approx: true, code: 2, temp: 4.8, wind: 16.2, precip: 0.0 },
-          { x: 254, y: 172, placeEn: "Wittenberg", placeDe: "Lutherstadt Wittenberg", approx: true, code: 3, temp: 4.2, wind: 19.5, precip: 0.0 },
-          { x: 244, y: 208, placeEn: "Leipzig", placeDe: "Leipzig", approx: false, code: 0, temp: 5.4, wind: 14.0, precip: 0.0 },
-          { x: 234, y: 246, placeEn: "Schleiz", placeDe: "Schleiz", approx: true, code: 61, temp: 3.1, wind: 26.4, precip: 1.4 },
-          { x: 232, y: 282, placeEn: "Bayreuth", placeDe: "Bayreuth", approx: false, code: 63, temp: 2.4, wind: 31.8, precip: 2.8 },
-          { x: 236, y: 316, placeEn: "Nuremberg", placeDe: "Nürnberg", approx: true, code: 45, temp: 2.9, wind: 12.5, precip: 0.2 },
-          { x: 240, y: 340, placeEn: "Ingolstadt", placeDe: "Ingolstadt", approx: false, code: 1, temp: 5.1, wind: 11.0, precip: 0.0 },
-          { x: 244, y: 364, placeEn: "Garching", placeDe: "Garching bei München", approx: true, code: 0, temp: 6.3, wind: 9.4, precip: 0.0 }
+          { x: 128, y: 228, placeEn: "Paris", placeDe: "Paris", approx: false, code: 2, temp: 7.4, wind: 16.0, precip: 0.0 },
+          { x: 136, y: 214, placeEn: "Lille", placeDe: "Lille", approx: true, code: 3, temp: 6.8, wind: 21.5, precip: 0.0 },
+          { x: 144, y: 202, placeEn: "Brussels", placeDe: "Brüssel", approx: false, code: 61, temp: 6.1, wind: 26.4, precip: 1.2 },
+          { x: 148, y: 192, placeEn: "Antwerp", placeDe: "Antwerpen", approx: false, code: 63, temp: 5.7, wind: 31.8, precip: 2.1 },
+          { x: 152, y: 184, placeEn: "Rotterdam", placeDe: "Rotterdam", approx: true, code: 80, temp: 6.2, wind: 33.0, precip: 0.9 },
+          { x: 154, y: 178, placeEn: "Amsterdam", placeDe: "Amsterdam", approx: false, code: 1, temp: 6.5, wind: 18.0, precip: 0.0 }
         ]
       },
       {
-        chipEn: "Elbphilharmonie → Cologne Cathedral",
-        chipDe: "Elbphilharmonie → Kölner Dom",
-        originDe: "Platz der Deutschen Einheit 4, Hamburg",
-        originEn: "Platz der Deutschen Einheit 4, Hamburg",
-        destDe: "Domkloster 4, 50667 Köln",
-        destEn: "Domkloster 4, 50667 Cologne",
-        distanceKm: 426.4,
-        durationMin: 258,
+        chipEn: "Berlin → Prague",
+        chipDe: "Berlin → Prag",
+        originDe: "Pariser Platz 1, 10117 Berlin",
+        originEn: "Pariser Platz 1, 10117 Berlin",
+        destDe: "Staroměstské náměstí, 110 00 Praha",
+        destEn: "Staroměstské náměstí, 110 00 Prague",
+        distanceKm: 349.6,
+        durationMin: 228,
         waypoints: [
-          { x: 158, y: 72, placeEn: "Harburg", placeDe: "Hamburg-Harburg", approx: false, code: 80, temp: 6.2, wind: 34.5, precip: 1.9 },
-          { x: 138, y: 108, placeEn: "Bremen", placeDe: "Bremen", approx: false, code: 51, temp: 6.8, wind: 28.0, precip: 0.7 },
-          { x: 118, y: 144, placeEn: "Osnabrück", placeDe: "Osnabrück", approx: true, code: 3, temp: 7.4, wind: 32.2, precip: 0.1 },
-          { x: 102, y: 176, placeEn: "Münster", placeDe: "Münster", approx: false, code: 2, temp: 8.1, wind: 21.0, precip: 0.0 },
-          { x: 86, y: 206, placeEn: "Leverkusen", placeDe: "Leverkusen", approx: true, code: 0, temp: 8.9, wind: 15.4, precip: 0.0 }
+          { x: 226, y: 182, placeEn: "Berlin", placeDe: "Berlin", approx: false, code: 0, temp: 4.1, wind: 11.2, precip: 0.0 },
+          { x: 230, y: 196, placeEn: "Dresden", placeDe: "Dresden", approx: true, code: 2, temp: 3.4, wind: 15.0, precip: 0.0 },
+          { x: 235, y: 210, placeEn: "Ústí nad Labem", placeDe: "Aussig", approx: true, code: 48, temp: 1.1, wind: 14.2, precip: 0.0 },
+          { x: 240, y: 224, placeEn: "Prague", placeDe: "Prag", approx: false, code: 1, temp: 2.8, wind: 12.6, precip: 0.0 }
         ]
       },
       {
-        chipEn: "Römerberg Frankfurt → Frauenkirche",
-        chipDe: "Römerberg Frankfurt → Frauenkirche",
-        originDe: "Römerberg 23, Frankfurt am Main",
-        originEn: "Römerberg 23, Frankfurt am Main",
-        destDe: "Neumarkt 2, 01067 Dresden",
-        destEn: "Neumarkt 2, 01067 Dresden",
-        distanceKm: 463.2,
-        durationMin: 284,
+        chipEn: "Munich → Milan",
+        chipDe: "München → Mailand",
+        originDe: "Marienplatz 1, 80331 München",
+        originEn: "Marienplatz 1, 80331 Munich",
+        destDe: "Piazza del Duomo, 20122 Milano",
+        destEn: "Piazza del Duomo, 20122 Milan",
+        distanceKm: 492.0,
+        durationMin: 335,
         waypoints: [
-          { x: 138, y: 258, placeEn: "Hanau", placeDe: "Hanau", approx: true, code: 0, temp: 5.9, wind: 11.2, precip: 0.0 },
-          { x: 176, y: 242, placeEn: "Fulda", placeDe: "Fulda", approx: true, code: 1, temp: 4.6, wind: 15.8, precip: 0.0 },
-          { x: 216, y: 228, placeEn: "Erfurt", placeDe: "Erfurt", approx: false, code: 48, temp: 0.8, wind: 14.2, precip: 0.0 },
-          { x: 254, y: 218, placeEn: "Chemnitz", placeDe: "Chemnitz", approx: false, code: 71, temp: -0.4, wind: 22.6, precip: 1.1 },
-          { x: 290, y: 208, placeEn: "Freital", placeDe: "Freital", approx: true, code: 2, temp: 1.8, wind: 17.5, precip: 0.0 }
+          { x: 196, y: 256, placeEn: "Munich", placeDe: "München", approx: false, code: 1, temp: 4.5, wind: 10.2, precip: 0.0 },
+          { x: 192, y: 270, placeEn: "Innsbruck", placeDe: "Innsbruck", approx: false, code: 71, temp: -1.4, wind: 22.0, precip: 1.6 },
+          { x: 186, y: 284, placeEn: "Bolzano", placeDe: "Bozen", approx: true, code: 3, temp: 3.2, wind: 14.5, precip: 0.0 },
+          { x: 178, y: 298, placeEn: "Milan", placeDe: "Mailand", approx: false, code: 0, temp: 9.8, wind: 8.4, precip: 0.0 }
+        ]
+      },
+      {
+        chipEn: "London → Edinburgh",
+        chipDe: "London → Edinburgh",
+        originDe: "10 Downing Street, London",
+        originEn: "10 Downing Street, London",
+        destDe: "Edinburgh Castle, Edinburgh",
+        destEn: "Edinburgh Castle, Edinburgh",
+        distanceKm: 648.5,
+        durationMin: 430,
+        waypoints: [
+          { x: 88, y: 184, placeEn: "London", placeDe: "London", approx: false, code: 2, temp: 9.2, wind: 19.0, precip: 0.0 },
+          { x: 84, y: 158, placeEn: "Leeds", placeDe: "Leeds", approx: true, code: 51, temp: 7.4, wind: 29.0, precip: 0.8 },
+          { x: 82, y: 130, placeEn: "Newcastle", placeDe: "Newcastle", approx: false, code: 80, temp: 6.1, wind: 35.4, precip: 1.9 },
+          { x: 78, y: 108, placeEn: "Edinburgh", placeDe: "Edinburgh", approx: false, code: 3, temp: 5.8, wind: 27.0, precip: 0.1 }
         ]
       }
     ];
@@ -825,6 +856,13 @@
       const deLand = document.getElementById("map-de-land");
       deLand.setAttribute("fill", isDark ? "#1e242b" : "#f4f3ec");
       deLand.setAttribute("stroke", isDark ? "#4a5562" : "#b8ab9c");
+      ["map-uk-land", "map-ie-land"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.setAttribute("fill", isDark ? "#1e242b" : "#f4f3ec");
+          el.setAttribute("stroke", isDark ? "#4a5562" : "#b8ab9c");
+        }
+      });
       document.querySelectorAll("#map-forests > *").forEach(el => {
         el.setAttribute("fill", isDark ? "#1c3322" : "#d3e6c5");
       });
@@ -909,6 +947,8 @@
 
       document.getElementById("map-city-muenchen").textContent = t.cityMunich;
       document.getElementById("map-city-koeln").textContent = t.cityCologne;
+      document.getElementById("map-city-prague").textContent = t.cityPrague;
+      document.getElementById("map-city-milan").textContent = t.cityMilan;
 
       // Settings Screen labels
       document.getElementById("set-title").textContent = t.setTitle;

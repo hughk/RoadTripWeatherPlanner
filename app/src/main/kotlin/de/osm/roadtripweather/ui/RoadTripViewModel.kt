@@ -6,7 +6,6 @@ import de.osm.roadtripweather.data.RoadTripPlannerRepository
 import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
-import de.osm.roadtripweather.domain.BERLIN_ZONE
 import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.DistanceUnitMode
 import de.osm.roadtripweather.domain.GeocodedPlace
@@ -26,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 enum class AppScreen {
@@ -47,8 +47,8 @@ data class RoadTripUiState(
   val isLocatingOrigin: Boolean = false,
   val initialLocationAttempted: Boolean = false,
   val locationHintMessage: String? = null,
-  val departureDate: LocalDate = LocalDate.now(BERLIN_ZONE),
-  val departureTime: LocalTime = LocalTime.now(BERLIN_ZONE).withSecond(0).withNano(0),
+  val departureDate: LocalDate = LocalDate.now(ZoneId.systemDefault()),
+  val departureTime: LocalTime = LocalTime.now(ZoneId.systemDefault()).withSecond(0).withNano(0),
   val sampleCount: Int = 12,
   val useGoogleRouting: Boolean = false,
   val googleApiKey: String = "",
@@ -303,7 +303,7 @@ class RoadTripViewModel(
   }
 
   fun resetDepartureToNow() {
-    val now = ZonedDateTime.now(BERLIN_ZONE)
+    val now = ZonedDateTime.now(ZoneId.systemDefault())
     _uiState.update {
       it.copy(
         departureDate = now.toLocalDate(),
@@ -314,7 +314,7 @@ class RoadTripViewModel(
   }
 
   fun updateSampleCount(count: Int) {
-    _uiState.update { it.copy(sampleCount = count.coerceIn(5, 25)) }
+    _uiState.update { it.copy(sampleCount = count.coerceIn(5, 40)) }
   }
 
   fun setUseGoogleRouting(enabled: Boolean) {
@@ -359,7 +359,7 @@ class RoadTripViewModel(
     val departureZoned = ZonedDateTime.of(
       snapshot.departureDate,
       snapshot.departureTime,
-      BERLIN_ZONE,
+      ZoneId.systemDefault(),
     )
     val mode = if (snapshot.useGoogleRouting) RoutingMode.GOOGLE else RoutingMode.OSRM
 

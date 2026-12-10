@@ -86,28 +86,28 @@ private data class RoutePreset(
 
 private val ADDRESS_PRESETS = listOf(
   RoutePreset(
-    labelDe = "Brandenburger Tor → Marienplatz",
-    labelEn = "Brandenburg Gate → Marienplatz",
+    labelDe = "Paris → Amsterdam",
+    labelEn = "Paris → Amsterdam",
+    originAddress = "Champ de Mars 5, 75007 Paris",
+    destinationAddress = "Dam, 1012 JS Amsterdam",
+  ),
+  RoutePreset(
+    labelDe = "Berlin → Prag",
+    labelEn = "Berlin → Prague",
     originAddress = "Pariser Platz 1, 10117 Berlin",
-    destinationAddress = "Marienplatz 1, 80331 München",
+    destinationAddress = "Staroměstské náměstí, 110 00 Praha",
   ),
   RoutePreset(
-    labelDe = "Elbphilharmonie → Kölner Dom",
-    labelEn = "Elbphilharmonie → Cologne Cathedral",
-    originAddress = "Platz der Deutschen Einheit 4, 20457 Hamburg",
-    destinationAddress = "Domkloster 4, 50667 Köln",
+    labelDe = "München → Mailand",
+    labelEn = "Munich → Milan",
+    originAddress = "Marienplatz 1, 80331 München",
+    destinationAddress = "Piazza del Duomo, 20122 Milano",
   ),
   RoutePreset(
-    labelDe = "Römerberg Frankfurt → Frauenkirche",
-    labelEn = "Römerberg Frankfurt → Frauenkirche",
-    originAddress = "Römerberg 23, 60311 Frankfurt am Main",
-    destinationAddress = "Neumarkt, 01067 Dresden",
-  ),
-  RoutePreset(
-    labelDe = "Schlossplatz Stuttgart → Rostock Hafen",
-    labelEn = "Schlossplatz Stuttgart → Rostock Port",
-    originAddress = "Schlossplatz, 70173 Stuttgart",
-    destinationAddress = "Stadthafen, 18057 Rostock",
+    labelDe = "London → Edinburgh",
+    labelEn = "London → Edinburgh",
+    originAddress = "10 Downing Street, London",
+    destinationAddress = "Edinburgh Castle, Edinburgh",
   ),
 )
 
@@ -476,8 +476,8 @@ fun InputScreen(
           Slider(
             value = uiState.sampleCount.toFloat(),
             onValueChange = { onSampleCountChanged(it.roundToInt()) },
-            valueRange = 5f..25f,
-            steps = 19,
+            valueRange = 5f..40f,
+            steps = 34,
             enabled = !uiState.isLoading,
           )
 

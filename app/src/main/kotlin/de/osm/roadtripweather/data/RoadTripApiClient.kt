@@ -3,10 +3,9 @@ package de.osm.roadtripweather.data
 import de.osm.roadtripweather.RoadTripWeatherApp
 import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
-import de.osm.roadtripweather.domain.BERLIN_ZONE
+import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
 import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.GeocodingException
-import de.osm.roadtripweather.domain.GermanPlacesCatalog
 import de.osm.roadtripweather.domain.GeometryUtils
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PointWeatherForecast
@@ -40,6 +39,7 @@ import okhttp3.Request
 import java.io.IOException
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -131,9 +131,9 @@ class RoadTripApiClient(
     }
 
     val notFoundMsg = if (language == AppLanguage.DE) {
-      "Adresse oder Ort „$trimmed“ wurde nicht gefunden. Bitte Straße + Ort in Deutschland eingeben."
+      "Adresse oder Ort „$trimmed“ wurde nicht gefunden. Bitte Straße + Ort in Europa eingeben."
     } else {
-      "Address or place \"$trimmed\" could not be found. Please enter a valid address or town in Germany."
+      "Address or place \"$trimmed\" could not be found. Please enter a valid address or town in Europe."
     }
     throw GeocodingException(notFoundMsg)
   }
@@ -156,8 +156,8 @@ class RoadTripApiClient(
         .addQueryParameter("q", clean)
         .addQueryParameter("limit", (limit + 3).toString())
         .addQueryParameter("lang", language.code)
-        // Bounding box covering Germany (SW lon,lat to NE lon,lat)
-        .addQueryParameter("bbox", "5.86,47.27,15.05,55.06")
+        // Bounding box covering Europe (SW lon,lat to NE lon,lat)
+        .addQueryParameter("bbox", EUROPE_PHOTON_BBOX)
         .build()
 
       val body = executeGet(url.toString())
@@ -189,9 +189,9 @@ class RoadTripApiClient(
       return@withContext photonPlace.formatted(language)
     }
 
-    // 3. Offline nearest German reference city fallback
-    val offline = GermanPlacesCatalog.findNearest(location, language)
-    GermanPlacesCatalog.formatPlaceWithProximity(offline.placeName, offline.isApproximate, language)
+    // 3. Offline nearest European reference city fallback
+    val offline = EuropeanPlacesCatalog.findNearest(location, language)
+    EuropeanPlacesCatalog.formatPlaceWithProximity(offline.placeName, offline.isApproximate, language)
   }
 
   /**
@@ -235,7 +235,7 @@ class RoadTripApiClient(
       return photonMatch
     }
 
-    val offline = GermanPlacesCatalog.findNearest(location, language)
+    val offline = EuropeanPlacesCatalog.findNearest(location, language)
     return ResolvedPlaceLabel(
       baseName = offline.placeName,
       isApproximate = offline.isApproximate,
@@ -262,7 +262,7 @@ class RoadTripApiClient(
       .addQueryParameter("q", query)
       .addQueryParameter("format", "jsonv2")
       .addQueryParameter("limit", "1")
-      .addQueryParameter("countrycodes", "de")
+      .addQueryParameter("countrycodes", EUROPE_COUNTRY_CODES_CSV)
       .addQueryParameter("addressdetails", "1")
       .addQueryParameter("accept-language", language.code)
       .build()
@@ -336,13 +336,14 @@ class RoadTripApiClient(
       .addQueryParameter("q", query)
       .addQueryParameter("limit", "5")
       .addQueryParameter("lang", language.code)
+      .addQueryParameter("bbox", EUROPE_PHOTON_BBOX)
       .build()
 
     val body = executeGet(url.toString())
     val fc = json.decodeFromString<PhotonFeatureCollectionDto>(body)
     val features = fc.features.orEmpty()
     val chosen = features.firstOrNull {
-      it.properties?.countrycode.equals("DE", ignoreCase = true)
+      it.properties?.countrycode?.uppercase(Locale.ROOT) in EUROPEAN_COUNTRY_CODE_SET
     } ?: features.firstOrNull() ?: return null
 
     val suggestion = featureToSuggestion(chosen) ?: return null
@@ -679,7 +680,7 @@ class RoadTripApiClient(
       .addQueryParameter("latitude", latsCsv)
       .addQueryParameter("longitude", lonsCsv)
       .addQueryParameter("hourly", "temperature_2m,precipitation,wind_speed_10m,weather_code")
-      .addQueryParameter("timezone", "Europe/Berlin")
+      .addQueryParameter("timezone", "GMT")
       .addQueryParameter("forecast_days", "16")
       .build()
 
@@ -760,20 +761,20 @@ class RoadTripApiClient(
 
     val slotTimes = rawTimes.mapNotNull { raw ->
       runCatching {
-        LocalDateTime.parse(raw, OPEN_METEO_HOUR_FORMATTER).atZone(BERLIN_ZONE)
+        LocalDateTime.parse(raw, OPEN_METEO_HOUR_FORMATTER).atZone(ZoneOffset.UTC)
       }.getOrNull()
     }
     if (slotTimes.isEmpty()) {
       return missingForecast(isOutOfRange = true, language = language)
     }
 
-    val arrivalBerlin = arrivalTime.withZoneSameInstant(BERLIN_ZONE)
+    val arrivalUtc = arrivalTime.withZoneSameInstant(ZoneOffset.UTC)
     val firstSlot = slotTimes.first()
     val lastSlot = slotTimes.last()
 
     if (
-      arrivalBerlin.isBefore(firstSlot.minusHours(1)) ||
-      arrivalBerlin.isAfter(lastSlot.plusHours(1))
+      arrivalUtc.isBefore(firstSlot.minusHours(1)) ||
+      arrivalUtc.isAfter(lastSlot.plusHours(1))
     ) {
       return missingForecast(isOutOfRange = true, language = language)
     }
@@ -781,7 +782,7 @@ class RoadTripApiClient(
     var bestIdx = 0
     var bestDiffSeconds = Long.MAX_VALUE
     for (i in slotTimes.indices) {
-      val diff = abs(Duration.between(arrivalBerlin, slotTimes[i]).seconds)
+      val diff = abs(Duration.between(arrivalUtc, slotTimes[i]).seconds)
       if (diff < bestDiffSeconds) {
         bestDiffSeconds = diff
         bestIdx = i
@@ -850,6 +851,19 @@ class RoadTripApiClient(
   }
 
   companion object {
+    const val EUROPE_PHOTON_BBOX = "-25.0,34.5,45.0,71.5"
+
+    private val EUROPEAN_COUNTRY_CODE_SET = setOf(
+      "AD", "AL", "AT", "BA", "BE", "BG", "BY", "CH", "CY", "CZ",
+      "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GB", "GG", "GI",
+      "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT",
+      "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL",
+      "PT", "RO", "RS", "SE", "SI", "SK", "SM", "TR", "UA", "VA",
+    )
+
+    private val EUROPE_COUNTRY_CODES_CSV =
+      EUROPEAN_COUNTRY_CODE_SET.joinToString(",") { it.lowercase(Locale.ROOT) }
+
     private val OPEN_METEO_HOUR_FORMATTER: DateTimeFormatter =
       DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US)
 
