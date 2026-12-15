@@ -7,6 +7,7 @@ import de.osm.roadtripweather.domain.GeometryUtils
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PlanningStage
 import de.osm.roadtripweather.domain.RouteWeatherStop
+import de.osm.roadtripweather.domain.RoadType
 import de.osm.roadtripweather.domain.RoutingMode
 import de.osm.roadtripweather.domain.TripWeatherPlan
 import kotlinx.coroutines.async
@@ -53,6 +54,7 @@ class RoadTripPlannerRepository(
     routingMode: RoutingMode,
     googleApiKey: String = "",
     language: AppLanguage = AppLanguage.DE,
+    roadTypes: List<RoadType> = emptyList(),
     onStageChanged: (PlanningStage) -> Unit = {},
   ): TripWeatherPlan {
     onStageChanged(PlanningStage.GEOCODING_ORIGIN)
@@ -81,6 +83,7 @@ class RoadTripPlannerRepository(
       route = route,
       sampleCount = sampleCount.coerceIn(2, 50),
       departureTime = departureTime,
+      roadTypes = roadTypes,
     )
 
     // Run checkpoint place-name resolution and single batched Open-Meteo weather query in parallel!

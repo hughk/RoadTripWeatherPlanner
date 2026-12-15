@@ -56,12 +56,18 @@ object GeometryUtils {
 
   /**
    * Samples [sampleCount] points evenly by cumulative Haversine distance (`step = total / (N - 1)`)
-   * and projects arrival time at each sample as `departureTime + fraction * totalDurationSeconds`.
+   * and projects arrival time at each sample.
+   *
+   * When [roadTypes] is non-empty and the route carries OSRM segment speeds, each segment's
+   * duration is `distance / (user's average speed for that segment's classified road type)`,
+   * and arrival times are interpolated over the cumulative time profile. Otherwise arrival
+   * falls back to `departureTime + fraction * totalDurationSeconds` (router duration).
    */
   fun sampleRouteEvenly(
     route: RouteGeometry,
     sampleCount: Int,
     departureTime: ZonedDateTime,
+    roadTypes: List<RoadType> = emptyList(),
   ): List<SampledRoutePoint> {
     require(sampleCount >= 2) { "Es müssen mindestens 2 Messpunkte ausgewählt werden." }
     require(route.points.isNotEmpty()) { "Routengeometrie enthält keine Koordinaten." }
@@ -100,6 +106,14 @@ object GeometryUtils {
       }
     }
 
+    // Cumulative travel time (seconds) at each polyline node, from the user's road-type speeds.
+    val segmentDurations = RoadTypeProfile.segmentDurationsSeconds(route, roadTypes)
+    val cumTimeAtNode = segmentDurations?.let { durations ->
+      DoubleArray(poly.size).also { cum ->
+        for (i in durations.indices) cum[i + 1] = cum[i] + durations[i]
+      }
+    }
+
     val stepMeters = totalHaversineMeters / (sampleCount - 1).toDouble()
     val result = ArrayList<SampledRoutePoint>(sampleCount)
     var segIdx = 0
@@ -132,7 +146,19 @@ object GeometryUtils {
         }
       }
 
-      val arrivalSeconds = (fraction * route.totalDurationSeconds).roundToLong()
+      val arrivalSeconds = when {
+        i == 0 -> 0L
+        i == sampleCount - 1 && cumTimeAtNode != null -> cumTimeAtNode.last().roundToLong()
+        cumTimeAtNode != null -> {
+          val segStartDist = cumDist[segIdx]
+          val segEndDist = cumDist[segIdx + 1]
+          val segLen = segEndDist - segStartDist
+          val t = if (segLen <= 1e-9) 0.0 else ((targetMeters - segStartDist) / segLen).coerceIn(0.0, 1.0)
+          (cumTimeAtNode[segIdx] + t * (cumTimeAtNode[segIdx + 1] - cumTimeAtNode[segIdx])).roundToLong()
+        }
+        else -> (fraction * route.totalDurationSeconds).roundToLong()
+      }
+
       result.add(
         SampledRoutePoint(
           index = i,

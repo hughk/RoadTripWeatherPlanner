@@ -86,6 +86,11 @@ data class RouteGeometry(
   val totalDistanceMeters: Double,
   val totalDurationSeconds: Double,
   val providerLabel: String,
+  /**
+   * OSRM router speed in km/h per polyline segment (`points.size - 1` entries),
+   * or `null` when the provider does not provide segment annotations (Google).
+   */
+  val segmentSpeedsKmh: List<Double>? = null,
 ) {
   val totalDistanceKm: Double
     get() = totalDistanceMeters / 1000.0

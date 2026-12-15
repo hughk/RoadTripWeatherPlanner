@@ -13,6 +13,7 @@ import de.osm.roadtripweather.domain.LanguageMode
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PlannerException
 import de.osm.roadtripweather.domain.PlanningStage
+import de.osm.roadtripweather.domain.RoadType
 import de.osm.roadtripweather.domain.RoutingMode
 import de.osm.roadtripweather.domain.ThemeMode
 import de.osm.roadtripweather.domain.TripWeatherPlan
@@ -52,6 +53,7 @@ data class RoadTripUiState(
   val sampleCount: Int = 12,
   val useGoogleRouting: Boolean = false,
   val googleApiKey: String = "",
+  val roadTypes: List<RoadType> = RoadType.defaultProfile(),
   val isLoading: Boolean = false,
   val planningStage: PlanningStage? = null,
   val errorMessage: String? = null,
@@ -325,6 +327,54 @@ class RoadTripViewModel(
     _uiState.update { it.copy(googleApiKey = key, errorMessage = null) }
   }
 
+  // --- Road types & average speeds (Settings editor) ---
+
+  fun updateRoadTypeName(id: String, name: String) {
+    _uiState.update { state ->
+      state.copy(
+        roadTypes = state.roadTypes.map {
+          if (it.id == id) it.copy(nameDe = name, nameEn = name) else it
+        }
+      )
+    }
+  }
+
+  fun updateRoadTypeAverageSpeed(id: String, speedKmh: Double) {
+    _uiState.update { state ->
+      state.copy(
+        roadTypes = state.roadTypes.map {
+          if (it.id == id) it.copy(averageSpeedKmh = speedKmh.coerceAtLeast(1.0)) else it
+        }
+      )
+    }
+  }
+
+  fun updateRoadTypeMinSpeed(id: String, minSpeedKmh: Double) {
+    _uiState.update { state ->
+      state.copy(
+        roadTypes = state.roadTypes.map {
+          if (it.id == id) it.copy(minSpeedKmh = minSpeedKmh.coerceIn(0.0, 400.0)) else it
+        }
+      )
+    }
+  }
+
+  fun addRoadType() {
+    _uiState.update { state ->
+      state.copy(roadTypes = state.roadTypes + RoadType(nameDe = "", nameEn = "", averageSpeedKmh = 60.0, minSpeedKmh = 0.0))
+    }
+  }
+
+  fun removeRoadType(id: String) {
+    _uiState.update { state ->
+      state.copy(roadTypes = state.roadTypes.filterNot { it.id == id })
+    }
+  }
+
+  fun resetRoadTypes() {
+    _uiState.update { it.copy(roadTypes = RoadType.defaultProfile()) }
+  }
+
   fun dismissError() {
     _uiState.update { it.copy(errorMessage = null) }
   }
@@ -389,6 +439,7 @@ class RoadTripViewModel(
           routingMode = mode,
           googleApiKey = snapshot.googleApiKey,
           language = snapshot.language,
+          roadTypes = snapshot.roadTypes,
           onStageChanged = { stage ->
             _uiState.update { state -> state.copy(planningStage = stage) }
           },

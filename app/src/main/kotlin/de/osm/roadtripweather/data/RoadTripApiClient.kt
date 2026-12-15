@@ -501,6 +501,7 @@ class RoadTripApiClient(
     val url = "$osrmBaseUrl/route/v1/driving/$coordsSegment".toHttpUrl().newBuilder()
       .addQueryParameter("overview", "full")
       .addQueryParameter("geometries", "geojson")
+      .addQueryParameter("annotations", "distance,duration")
       .build()
 
     val body = try {
@@ -554,11 +555,37 @@ class RoadTripApiClient(
       )
     }
 
+    /**
+     * Router speed (km/h) per polyline segment, computed from OSRM's per-segment
+     * distance/duration annotations. Legs' annotations are flattened in geometry
+     * order; `null` when annotations are missing or misaligned with the geometry
+     * (the caller then falls back to the router's total duration).
+     */
+    val segmentSpeedsKmh: List<Double>? = run {
+      val legs = bestRoute.legs.orEmpty()
+      val legDistances = legs.map { it.annotation?.distance.orEmpty() }
+      val legDurations = legs.map { it.annotation?.duration.orEmpty() }
+      val totalSegments = legDistances.sumOf { it.size }
+      if (totalSegments != latLonPoints.size - 1) return@run null
+      val speeds = ArrayList<Double>(totalSegments)
+      for (legIdx in legs.indices) {
+        val distances = legDistances[legIdx]
+        val durations = legDurations[legIdx]
+        for (i in distances.indices) {
+          val durationSec = durations.getOrNull(i) ?: return@run null
+          if (durationSec <= 0.0) return@run null
+          speeds.add(distances[i] / durationSec * 3.6)
+        }
+      }
+      speeds
+    }
+
     RouteGeometry(
       points = latLonPoints,
       totalDistanceMeters = bestRoute.distance,
       totalDurationSeconds = bestRoute.duration,
       providerLabel = "OSRM (OpenStreetMap)",
+      segmentSpeedsKmh = segmentSpeedsKmh,
     )
   }
 
@@ -960,6 +987,18 @@ private data class OsrmRouteDto(
   val distance: Double,
   val duration: Double,
   val geometry: OsrmGeometryDto? = null,
+  val legs: List<OsrmLegDto>? = null,
+)
+
+@Serializable
+private data class OsrmLegDto(
+  val annotation: OsrmAnnotationDto? = null,
+)
+
+@Serializable
+private data class OsrmAnnotationDto(
+  val distance: List<Double>? = null,
+  val duration: List<Double>? = null,
 )
 
 @Serializable
