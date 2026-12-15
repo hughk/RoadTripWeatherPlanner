@@ -1,5 +1,8 @@
 package de.osm.roadtripweather.domain
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.util.UUID
 
 /**
@@ -10,6 +13,7 @@ import java.util.UUID
  * matched from the highest `minSpeedKmh` down, and the type with the lowest
  * bound acts as the catch-all for any slower segment.
  */
+@Serializable
 data class RoadType(
   val id: String = UUID.randomUUID().toString(),
   val nameDe: String,
@@ -47,6 +51,21 @@ data class RoadType(
       ),
     )
   }
+}
+
+/**
+ * JSON (de)serialization for the persisted road-type list. Kept in the domain
+ * layer so both [de.osm.roadtripweather.data.SettingsStore] and unit tests can
+ * use it without Android framework dependencies.
+ */
+object RoadTypeCodec {
+  val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+  fun encode(roadTypes: List<RoadType>): String = json.encodeToString(roadTypes)
+
+  /** Returns the decoded list, or `null` when [raw] is invalid JSON. */
+  fun decode(raw: String): List<RoadType>? =
+    runCatching { json.decodeFromString<List<RoadType>>(raw) }.getOrNull()
 }
 
 /**

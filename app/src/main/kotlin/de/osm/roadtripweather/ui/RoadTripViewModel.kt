@@ -1,8 +1,10 @@
 package de.osm.roadtripweather.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.osm.roadtripweather.data.RoadTripPlannerRepository
+import de.osm.roadtripweather.data.SettingsStore
 import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
@@ -73,11 +75,56 @@ data class RoadTripUiState(
 }
 
 class RoadTripViewModel(
-  private val repository: RoadTripPlannerRepository = RoadTripPlannerRepository(),
-) : ViewModel() {
+  application: Application,
+) : AndroidViewModel(application) {
 
-  private val _uiState = MutableStateFlow(RoadTripUiState())
+  private val repository = RoadTripPlannerRepository()
+  private val settingsStore = SettingsStore(application.applicationContext)
+
+  private val _uiState = MutableStateFlow(loadInitialUiState())
   val uiState: StateFlow<RoadTripUiState> = _uiState.asStateFlow()
+
+  /** Restores the last saved settings and trip inputs; absent values use the defaults. */
+  private fun loadInitialUiState(): RoadTripUiState {
+    val saved = settingsStore.load()
+    return RoadTripUiState(
+      languageMode = saved.languageMode,
+      themeMode = saved.themeMode,
+      distanceUnitMode = saved.distanceUnitMode,
+      roadTypes = saved.roadTypes,
+      originInput = saved.originInput,
+      destinationInput = saved.destinationInput.ifBlank { "Marienplatz 1, 80331 München" },
+      departureDate = saved.departureDate ?: LocalDate.now(ZoneId.systemDefault()),
+      departureTime = saved.departureTime
+        ?: LocalTime.now(ZoneId.systemDefault()).withSecond(0).withNano(0),
+      sampleCount = saved.sampleCount,
+      useGoogleRouting = saved.useGoogleRouting,
+      googleApiKey = saved.googleApiKey,
+    )
+  }
+
+  private fun persistTripInputs() {
+    val state = _uiState.value
+    settingsStore.saveTripInputs(
+      originInput = state.originInput,
+      destinationInput = state.destinationInput,
+      departureDate = state.departureDate,
+      departureTime = state.departureTime,
+    )
+  }
+
+  private fun persistRoadTypes() {
+    settingsStore.saveRoadTypes(_uiState.value.roadTypes)
+  }
+
+  private fun persistRoutingSettings() {
+    val state = _uiState.value
+    settingsStore.saveRoutingSettings(
+      sampleCount = state.sampleCount,
+      useGoogleRouting = state.useGoogleRouting,
+      googleApiKey = state.googleApiKey,
+    )
+  }
 
   private var activePlanningJob: Job? = null
   private var originSuggestJob: Job? = null
@@ -86,14 +133,17 @@ class RoadTripViewModel(
 
   fun setLanguageMode(mode: LanguageMode) {
     _uiState.update { it.copy(languageMode = mode, locationHintMessage = null) }
+    settingsStore.saveLanguageMode(mode)
   }
 
   fun setThemeMode(mode: ThemeMode) {
     _uiState.update { it.copy(themeMode = mode) }
+    settingsStore.saveThemeMode(mode)
   }
 
   fun setDistanceUnitMode(mode: DistanceUnitMode) {
     _uiState.update { it.copy(distanceUnitMode = mode) }
+    settingsStore.saveDistanceUnitMode(mode)
   }
 
   fun openSettings() {
@@ -173,6 +223,7 @@ class RoadTripViewModel(
           locationHintMessage = null,
         )
       }
+      persistTripInputs()
     }
   }
 
@@ -196,6 +247,7 @@ class RoadTripViewModel(
       val results = repository.searchSuggestions(value, lang)
       _uiState.update { it.copy(originSuggestions = results) }
     }
+    persistTripInputs()
   }
 
   fun selectOriginSuggestion(suggestion: AddressSuggestion) {
@@ -213,6 +265,7 @@ class RoadTripViewModel(
         errorMessage = null,
       )
     }
+    persistTripInputs()
   }
 
   fun clearOriginSuggestions() {
@@ -239,6 +292,7 @@ class RoadTripViewModel(
       val results = repository.searchSuggestions(value, lang)
       _uiState.update { it.copy(destinationSuggestions = results) }
     }
+    persistTripInputs()
   }
 
   fun selectDestinationSuggestion(suggestion: AddressSuggestion) {
@@ -256,6 +310,7 @@ class RoadTripViewModel(
         errorMessage = null,
       )
     }
+    persistTripInputs()
   }
 
   fun clearDestinationSuggestions() {
@@ -277,6 +332,7 @@ class RoadTripViewModel(
         errorMessage = null,
       )
     }
+    persistTripInputs()
   }
 
   fun applyPreset(origin: String, destination: String) {
@@ -294,14 +350,17 @@ class RoadTripViewModel(
         locationHintMessage = null,
       )
     }
+    persistTripInputs()
   }
 
   fun updateDepartureDate(date: LocalDate) {
     _uiState.update { it.copy(departureDate = date, errorMessage = null) }
+    persistTripInputs()
   }
 
   fun updateDepartureTime(time: LocalTime) {
     _uiState.update { it.copy(departureTime = time, errorMessage = null) }
+    persistTripInputs()
   }
 
   fun resetDepartureToNow() {
@@ -313,18 +372,22 @@ class RoadTripViewModel(
         errorMessage = null,
       )
     }
+    persistTripInputs()
   }
 
   fun updateSampleCount(count: Int) {
     _uiState.update { it.copy(sampleCount = count.coerceIn(5, 40)) }
+    persistRoutingSettings()
   }
 
   fun setUseGoogleRouting(enabled: Boolean) {
     _uiState.update { it.copy(useGoogleRouting = enabled, errorMessage = null) }
+    persistRoutingSettings()
   }
 
   fun updateGoogleApiKey(key: String) {
     _uiState.update { it.copy(googleApiKey = key, errorMessage = null) }
+    persistRoutingSettings()
   }
 
   // --- Road types & average speeds (Settings editor) ---
@@ -337,6 +400,7 @@ class RoadTripViewModel(
         }
       )
     }
+    persistRoadTypes()
   }
 
   fun updateRoadTypeAverageSpeed(id: String, speedKmh: Double) {
@@ -347,6 +411,7 @@ class RoadTripViewModel(
         }
       )
     }
+    persistRoadTypes()
   }
 
   fun updateRoadTypeMinSpeed(id: String, minSpeedKmh: Double) {
@@ -357,22 +422,26 @@ class RoadTripViewModel(
         }
       )
     }
+    persistRoadTypes()
   }
 
   fun addRoadType() {
     _uiState.update { state ->
       state.copy(roadTypes = state.roadTypes + RoadType(nameDe = "", nameEn = "", averageSpeedKmh = 60.0, minSpeedKmh = 0.0))
     }
+    persistRoadTypes()
   }
 
   fun removeRoadType(id: String) {
     _uiState.update { state ->
       state.copy(roadTypes = state.roadTypes.filterNot { it.id == id })
     }
+    persistRoadTypes()
   }
 
   fun resetRoadTypes() {
     _uiState.update { it.copy(roadTypes = RoadType.defaultProfile()) }
+    persistRoadTypes()
   }
 
   fun dismissError() {

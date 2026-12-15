@@ -244,6 +244,20 @@ class RoadTripPlannerTest {
   private val roadTypeDefaults = de.osm.roadtripweather.domain.RoadType.defaultProfile()
 
   @Test
+  fun roadTypeCodec_jsonRoundTrip_preservesProfile() {
+    val encoded = de.osm.roadtripweather.domain.RoadTypeCodec.encode(roadTypeDefaults)
+    val decoded = de.osm.roadtripweather.domain.RoadTypeCodec.decode(encoded)
+
+    assertEquals(roadTypeDefaults, decoded)
+    // Invalid JSON decodes to null so the store can fall back to the default profile
+    assertNull(de.osm.roadtripweather.domain.RoadTypeCodec.decode("not json"))
+    // Unknown fields (from newer app versions) are ignored
+    val withExtra = """[{"id":"x","nameDe":"A","nameEn":"A","averageSpeedKmh":80.0,
+      "minSpeedKmh":50.0,"futureField":1}]"""
+    assertEquals(1, de.osm.roadtripweather.domain.RoadTypeCodec.decode(withExtra)?.size)
+  }
+
+  @Test
   fun roadTypeClassification_matchesByMinSpeedDescending() {
     // 120 km/h segment → Autobahn (min 100)
     assertEquals("autobahn", RoadTypeProfile.classifySpeed(120.0, roadTypeDefaults)?.id)
