@@ -60,12 +60,16 @@ class RoadTripPlannerTest {
 
   @Test
   fun severityRules_matchPrototypeThresholdsExactly() {
-    assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(51, 0.0, 5.0))
+    assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(51, 0.4, 19.4))
+    assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(61, 0.4, 15.0))
+    assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(51, 0.6, 5.0))
+    assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(53, 0.0, 5.0))
+    assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(56, 0.0, 5.0))
     assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(99, 0.0, 5.0))
     assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(0, 0.51, 5.0))
     assertEquals(Severity.GOOD, WeatherClassifier.evaluateSeverity(0, 0.50, 30.0))
 
-    for (cautionCode in listOf(1, 2, 3, 45, 48)) {
+    for (cautionCode in listOf(1, 2, 3, 45, 48, 51, 61)) {
       assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(cautionCode, 0.0, 10.0))
     }
     assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(0, 0.0, 30.1))
