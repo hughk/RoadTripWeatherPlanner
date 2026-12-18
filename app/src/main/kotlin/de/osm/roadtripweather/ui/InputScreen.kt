@@ -416,12 +416,12 @@ fun InputScreen(
               enabled = !uiState.isLoading,
               contentPadding = PaddingValues(0.dp),
               modifier = Modifier
-                .width(44.dp)
-                .height(48.dp),
+                .width(48.dp)
+                .height(96.dp),
             ) {
               Text(
                 text = "⇅",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
               )
             }

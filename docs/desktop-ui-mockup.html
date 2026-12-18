@@ -709,7 +709,7 @@
       const lightNonFreezingCodes = [51, 61];
       if (precip > 0.5) return "bad";
       if (code >= 51 && code <= 99 && !lightNonFreezingCodes.includes(code)) return "bad";
-      if ([1, 2, 3, 45, 48, 51, 61].includes(code) || wind > 30) return "caution";
+      if ([45, 48, 51, 61].includes(code) || wind > 30) return "caution";
       return "good";
     }
 

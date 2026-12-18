@@ -72,10 +72,13 @@ class RoadTripPlannerTest {
     assertEquals(Severity.BAD, WeatherClassifier.evaluateSeverity(0, 0.51, 5.0))
     assertEquals(Severity.GOOD, WeatherClassifier.evaluateSeverity(0, 0.50, 30.0))
 
-    for (cautionCode in listOf(1, 2, 3, 45, 48, 51, 61)) {
+    for (goodCloudCode in listOf(0, 1, 2, 3)) {
+      assertEquals(Severity.GOOD, WeatherClassifier.evaluateSeverity(goodCloudCode, 0.0, 15.0))
+    }
+    for (cautionCode in listOf(45, 48, 51, 61)) {
       assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(cautionCode, 0.0, 10.0))
     }
-    assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(0, 0.0, 30.1))
+    assertEquals(Severity.CAUTION, WeatherClassifier.evaluateSeverity(3, 0.0, 30.1))
 
     assertEquals(Severity.GOOD, WeatherClassifier.evaluateSeverity(0, 0.0, 12.0))
     assertEquals(Severity.GOOD, WeatherClassifier.evaluateSeverity(null, null, null))

@@ -11,7 +11,7 @@ object WeatherClassifier {
   const val UNKNOWN_CODE_LABEL_EN = "Unknown"
 
   private val LIGHT_PRECIP_CAUTION_CODES = setOf(51, 61)
-  private val CAUTION_CODES = setOf(1, 2, 3, 45, 48) + LIGHT_PRECIP_CAUTION_CODES
+  private val CAUTION_CODES = setOf(45, 48) + LIGHT_PRECIP_CAUTION_CODES
 
   private val WMO_DESCRIPTIONS_DE: Map<Int, String> = mapOf(
     0 to "Klar/Sonnig",
@@ -99,8 +99,8 @@ object WeatherClassifier {
    * Driving-weather severity logic:
    * - Bad (red): Moderate/heavy/freezing rain or drizzle, snow, thunderstorms
    *   (WMO weather_code in 51..99 excluding light non-freezing 51/61) OR precipitation > 0.5 mm
-   * - Caution (yellow): weather_code in {1, 2, 3, 45, 48, 51, 61} OR wind > 30 km/h
-   * - Good (green): everything else
+   * - Caution (yellow): Fog/rime fog (45, 48), light non-freezing rain/drizzle (51, 61), OR wind > 30 km/h
+   * - Good (green): Clear/cloudy (0, 1, 2, 3) with negligible precipitation (<= 0.5 mm) and wind <= 30 km/h
    */
   fun evaluateSeverity(
     weatherCode: Int?,
