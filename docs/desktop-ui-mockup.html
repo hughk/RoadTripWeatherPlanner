@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Road Trip Weather Planner — Desktop UI Mockup (OpenFreeMap Positron + MapLibre)</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --primary: #00506E;
+      --on-primary: #FFFFFF;
+      --primary-container: #23759B;
+      --primary-soft: #D3EBF7;
+      --on-primary-soft: #00354A;
+      --bg: #F3F6F9;
+      --surface: #FFFFFF;
+      --surface-alt: #F7FAFC;
+      --border: #D8E1E8;
+      --ink: #141C22;
+      --muted: #586672;
+      --good: #2E7D32;
+      --caution: #F9A825;
+      --caution-row: #FFFDE7;
+      --bad: #C62828;
+      --bad-row: #FFEBEE;
+      --shadow: 0 12px 32px rgba(15, 28, 38, 0.14);
+      --map-bg: #E8ECEF;
+    }
+
+    body.dark {
+      --primary: #87CFF9;
+      --on-primary: #00344A;
+      --primary-container: #005C7D;
+      --primary-soft: #10384B;
+      --on-primary-soft: #C8E9FC;
+      --bg: #0E1318;
+      --surface: #161D24;
+      --surface-alt: #1C252E;
+      --border: #2B3744;
+      --ink: #E7EEF4;
+      --muted: #98A7B5;
+      --good: #66BB6A;
+      --caution: #FBC02D;
+      --caution-row: #2C2611;
+      --bad: #EF5350;
+      --bad-row: #36191D;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --map-bg: #14191E;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg);
+    }
+
+    .topbar {
+      height: 58px;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #00506E, #23759B);
+      color: #fff; display: grid; place-items: center;
+      font-weight: 700; font-size: 16px; flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+    .preset-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--primary); }
+    .chip.active {
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      border-color: var(--primary);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .route-pill {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      background: var(--surface-alt); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+    }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink);
+      border-radius: 9px; height: 34px; padding: 0 11px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--primary); }
+
+    .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+    .left-rail {
+      width: 420px; min-width: 360px; max-width: 480px;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+
+    .planner-panel {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+    }
+    .section-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .section-title {
+      font-size: 12.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted);
+    }
+    .mini-actions { display: flex; gap: 6px; }
+    .mini-btn {
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--primary);
+      border-radius: 7px; padding: 3px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--primary); }
+
+    .field-group { position: relative; display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .input {
+      width: 100%; height: 36px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      color: var(--ink); font-size: 13px; outline: none;
+    }
+    .input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(35, 117, 155, 0.22);
+    }
+
+    .autocomplete-menu {
+      position: absolute; top: 58px; left: 0; right: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; box-shadow: var(--shadow);
+      z-index: 900; max-height: 170px; overflow-y: auto; display: none;
+    }
+    .autocomplete-menu.open { display: block; }
+    .autocomplete-item {
+      padding: 8px 10px; font-size: 12.5px; cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+    .autocomplete-item:last-child { border-bottom: none; }
+    .autocomplete-item:hover { background: var(--primary-soft); color: var(--on-primary-soft); }
+
+    .datetime-row { display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; align-items: end; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .sample-badge { min-width: 28px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--primary); }
+
+    .engine-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink); font-weight: 600; }
+
+    .primary-btn {
+      height: 38px; border: none; border-radius: 9px;
+      background: var(--primary); color: var(--on-primary);
+      font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+
+    .table-header-bar {
+      padding: 9px 16px; background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .table-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+    table.stops-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .stops-table thead th {
+      position: sticky; top: 0; background: var(--surface-alt); color: var(--muted);
+      font-size: 11px; font-weight: 700; text-align: left;
+      padding: 8px 10px; border-bottom: 1px solid var(--border); z-index: 2;
+    }
+    .stops-table tbody tr { cursor: pointer; border-bottom: 1px solid var(--border); transition: background 0.1s ease; }
+    .stops-table tbody tr.sev-good:hover { background: var(--surface-alt); }
+    .stops-table tbody tr.sev-caution { background: var(--caution-row); }
+    .stops-table tbody tr.sev-bad { background: var(--bad-row); }
+    .stops-table tbody tr.selected { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .stops-table td { padding: 8px 10px; vertical-align: middle; }
+    .stop-num { font-weight: 700; color: var(--muted); width: 30px; }
+    .stop-place { font-weight: 600; }
+    .stop-wx { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+    .sev-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+
+    .map-pane { flex: 1; position: relative; background: var(--map-bg); min-width: 0; overflow: hidden; }
+    #map { width: 100%; height: 100%; background: var(--map-bg); }
+
+    .map-overlay-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 600; gap: 10px;
+    }
+    .legend-card, .map-controls {
+      pointer-events: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; box-shadow: var(--shadow); padding: 7px 12px;
+      display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600;
+    }
+    .map-controls { padding: 4px; gap: 4px; }
+    .map-btn {
+      border: none; background: transparent; color: var(--ink);
+      border-radius: 7px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .map-btn:hover { background: var(--primary-soft); color: var(--on-primary-soft); }
+
+    .inspector-card {
+      position: absolute; bottom: 42px; left: 14px; width: 315px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow);
+      padding: 12px 14px; z-index: 650; display: none;
+    }
+    .inspector-card.open { display: block; }
+    .inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .inspector-title { font-size: 14px; font-weight: 700; }
+    .sev-pill { color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .inspector-meta { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .inspector-dist { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--primary); }
+
+    .kbd-hint {
+      position: absolute; bottom: 32px; right: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 9px; font-size: 11px;
+      color: var(--muted); z-index: 600; opacity: 0.92;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(8, 15, 22, 0.55);
+      display: none; place-items: center; z-index: 1200; padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 440px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 16px; font-weight: 700;
+    }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 16px; }
+    .setting-group-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .radio-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .radio-pill {
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink);
+      border-radius: 9px; padding: 8px 6px; font-size: 12px; font-weight: 600;
+      text-align: center; cursor: pointer;
+    }
+    .radio-pill.active {
+      background: var(--primary-soft); color: var(--on-primary-soft); border-color: var(--primary);
+    }
+
+    .osm-marker-pin {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2.5px solid #FFFFFF; color: #FFFFFF;
+      font-weight: 800; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); cursor: pointer;
+    }
+    .osm-marker-pin.endpoint { width: 32px; height: 32px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">R</div>
+        <div>
+          <div id="txt-app-title" class="brand-title">Road Trip Weather Planner</div>
+          <div id="txt-app-sub" class="brand-sub">Desktop Workspace • OpenFreeMap Positron + MapLibre (v.004 Prototype)</div>
+        </div>
+      </div>
+
+      <div class="preset-strip" id="preset-strip"></div>
+
+      <div class="topbar-right">
+        <div id="txt-route-pill" class="route-pill">508.1 km • est. 5h 58m • OSRM</div>
+        <button class="icon-btn" onclick="openSettings()" title="Settings (Ctrl+,)">
+          <span>⚙️</span>
+          <span id="txt-settings-btn">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="left-rail">
+        <div class="planner-panel">
+          <div class="section-row">
+            <span id="txt-sec-route" class="section-title">1. Start &amp; End Addresses</span>
+            <div class="mini-actions">
+              <button id="btn-current" class="mini-btn" onclick="useCurrentLocation()">📍 Current Location</button>
+              <button id="btn-swap" class="mini-btn" onclick="swapAddresses()">⇅ Swap</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label id="lbl-start" class="field-label" for="input-start">Start address or place</label>
+            <input id="input-start" class="input" type="text" value="Rue du Champ de Mars 5, Paris"
+                   oninput="showSuggestions('start', this.value)" onfocus="showSuggestions('start', this.value)" />
+            <div id="ac-start" class="autocomplete-menu"></div>
+          </div>
+
+          <div class="field-group">
+            <label id="lbl-end" class="field-label" for="input-end">Destination address or place</label>
+            <input id="input-end" class="input" type="text" value="Dam Square, Amsterdam"
+                   oninput="showSuggestions('end', this.value)" onfocus="showSuggestions('end', this.value)" />
+            <div id="ac-end" class="autocomplete-menu"></div>
+          </div>
+
+          <div class="datetime-row">
+            <div class="field-group">
+              <label id="lbl-date" class="field-label" for="input-date">Departure Date</label>
+              <input id="input-date" class="input" type="date" value="2026-12-11" />
+            </div>
+            <div class="field-group">
+              <label id="lbl-time" class="field-label" for="input-time">Time</label>
+              <input id="input-time" class="input" type="time" value="15:30" />
+            </div>
+            <button id="btn-now" class="mini-btn" style="height:36px;padding:0 10px;" onclick="setNow()">Now</button>
+          </div>
+
+          <div class="slider-row">
+            <span id="lbl-samples" class="field-label" style="white-space:nowrap;">Checkpoints:</span>
+            <input id="input-samples" type="range" min="5" max="40" value="12" oninput="onSamplesChange(this.value)" />
+            <span id="txt-samples-val" class="sample-badge">12</span>
+          </div>
+
+          <div class="engine-row">
+            <label class="toggle">
+              <input id="chk-google" type="checkbox" onchange="onEngineToggle()" />
+              <span id="lbl-google">Use Google Maps Directions</span>
+            </label>
+            <span id="txt-engine-note">Default: OSRM (no key)</span>
+          </div>
+
+          <div id="google-key-wrap" class="field-group" style="display:none;">
+            <input id="input-gkey" class="input" type="password" placeholder="Google Directions API key..." />
+          </div>
+
+          <button id="btn-plan" class="primary-btn" onclick="calculateRoute()">
+            <span>Plan Route &amp; Weather</span>
+            <span style="font-size:11px;opacity:0.8;">(Ctrl+Enter)</span>
+          </button>
+        </div>
+
+        <div class="table-header-bar">
+          <span id="txt-table-title">Route Weather Checkpoints</span>
+          <span id="txt-table-sub" style="color:var(--muted);font-weight:600;">Click row or ↑/↓</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="stops-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th id="th-arrival">Arrival</th>
+                <th id="th-dist">Dist.</th>
+                <th id="th-place">Place / Near</th>
+                <th id="th-wx">Weather</th>
+              </tr>
+            </thead>
+            <tbody id="stops-tbody"></tbody>
+          </table>
+        </div>
+      </aside>
+
+      <main class="map-pane">
+        <div id="map"></div>
+
+        <div class="map-overlay-top">
+          <div class="legend-card" id="legend-card"></div>
+          <div class="map-controls">
+            <button id="btn-radar" class="map-btn" onclick="toggleRadar()">🌧 Radar</button>
+            <button id="btn-fit" class="map-btn" onclick="fitRouteBounds()">Fit Route (Ctrl+0)</button>
+            <button class="map-btn" onclick="zoomMap(1)" title="Zoom in">+</button>
+            <button class="map-btn" onclick="zoomMap(-1)" title="Zoom out">−</button>
+          </div>
+        </div>
+
+        <div id="inspector-card" class="inspector-card"></div>
+
+        <div id="kbd-hint" class="kbd-hint">
+          Wheel: Zoom • Drag: Pan • ↑/↓: Step stops • Esc: Clear • Ctrl+,: Settings
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal-backdrop" onclick="if(event.target===this) closeSettings()">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <span id="txt-modal-title">⚙️ Settings</span>
+        <button class="mini-btn" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div id="txt-set-theme" class="setting-group-title">Appearance</div>
+          <div class="radio-row" id="theme-options"></div>
+        </div>
+        <div>
+          <div id="txt-set-lang" class="setting-group-title">Language</div>
+          <div class="radio-row" id="lang-options"></div>
+        </div>
+        <div>
+          <div id="txt-set-unit" class="setting-group-title">Distance units</div>
+          <div class="radio-row" id="unit-options"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EUROPEAN_PLACES = [
+      "Rue du Champ de Mars 5, Paris",
+      "Dam Square, Amsterdam",
+      "Alexanderplatz 1, Berlin",
+      "Old Town Square, Prague",
+      "Marienplatz 1, 80331 München",
+      "Piazza del Duomo, Milano",
+      "Trafalgar Square, London",
+      "Princes Street, Edinburgh",
+      "Grand Place, Brussels",
+      "Stephansplatz 1, Wien",
+      "Bahnhofstrasse 1, Zürich",
+      "Puerta del Sol, Madrid"
+    ];
+
+    const PRESETS = [
+      {
+        id: "paris-ams",
+        label: "Paris → Amsterdam",
+        start: "Rue du Champ de Mars 5, Paris",
+        end: "Dam Square, Amsterdam",
+        totalKm: 508.1,
+        durationMin: 358,
+        waypoints: [
+          [48.8566, 2.3522, "Paris", "Light rain", 9.8, 21.0, 0.8, 61],
+          [49.4179, 2.8261, "near Compiègne", "Cloudy", 10.1, 18.4, 0.1, 3],
+          [49.9001, 2.8510, "near Paris", "Light drizzle", 10.2, 19.4, 0.4, 51],
+          [50.2910, 2.7775, "near Arras", "Moderate rain", 9.6, 24.5, 1.3, 63],
+          [50.6292, 3.0573, "near Lille", "Rain showers", 9.4, 26.2, 0.9, 80],
+          [50.8503, 3.2580, "near Kortrijk", "Rain showers", 9.1, 25.0, 0.7, 80],
+          [51.0543, 3.7174, "near Ghent", "Light rain", 8.9, 22.8, 0.6, 61],
+          [51.2194, 4.4025, "near Antwerp", "Moderate rain", 8.8, 23.1, 1.1, 63],
+          [51.5719, 4.7683, "near Breda", "Overcast", 8.7, 17.5, 0.0, 3],
+          [51.9244, 4.4777, "near Rotterdam", "Moderate rain", 8.5, 29.0, 1.4, 63],
+          [52.0907, 5.1214, "near Utrecht", "Light rain", 8.4, 24.0, 0.6, 61],
+          [52.3702, 4.8952, "Dam Square, Amsterdam", "Partly cloudy", 8.2, 15.2, 0.0, 2]
+        ]
+      },
+      {
+        id: "berlin-prg",
+        label: "Berlin → Prague",
+        start: "Alexanderplatz 1, Berlin",
+        end: "Old Town Square, Prague",
+        totalKm: 349.4,
+        durationMin: 245,
+        waypoints: [
+          [52.5200, 13.4050, "Berlin", "Clear sky", 7.4, 11.2, 0.0, 0],
+          [52.0320, 13.7810, "near Lübben", "Clear sky", 7.6, 12.0, 0.0, 0],
+          [51.5160, 13.9980, "near Senftenberg", "Partly cloudy", 7.9, 13.5, 0.0, 2],
+          [51.0504, 13.7373, "near Dresden", "Partly cloudy", 8.1, 14.8, 0.0, 2],
+          [50.6607, 14.0323, "near Ústí nad Labem", "Light drizzle", 7.2, 16.4, 0.3, 51],
+          [50.0755, 14.4378, "Old Town Square, Prague", "Clear sky", 8.5, 10.4, 0.0, 1]
+        ]
+      },
+      {
+        id: "munich-mil",
+        label: "Munich → Milan",
+        start: "Marienplatz 1, 80331 München",
+        end: "Piazza del Duomo, Milano",
+        totalKm: 496.2,
+        durationMin: 342,
+        waypoints: [
+          [48.1351, 11.5820, "München", "Partly cloudy", 6.2, 14.0, 0.0, 2],
+          [47.5696, 12.1656, "near Kufstein", "Overcast", 4.8, 19.2, 0.1, 3],
+          [47.2692, 11.4041, "near Innsbruck", "Light snow", 1.2, 22.0, 0.9, 71],
+          [46.9980, 11.5060, "Brenner Pass", "Snow showers", -1.4, 33.4, 1.8, 73],
+          [46.4983, 11.3548, "near Bolzano", "Cloudy", 6.8, 13.1, 0.0, 3],
+          [45.4384, 10.9916, "near Verona", "Clear sky", 11.4, 8.5, 0.0, 0],
+          [45.4642, 9.1900, "Piazza del Duomo, Milano", "Clear sky", 12.6, 7.2, 0.0, 0]
+        ]
+      },
+      {
+        id: "lon-edi",
+        label: "London → Edinburgh",
+        start: "Trafalgar Square, London",
+        end: "Princes Street, Edinburgh",
+        totalKm: 648.5,
+        durationMin: 430,
+        waypoints: [
+          [51.5080, -0.1281, "London", "Partly cloudy", 10.4, 16.0, 0.0, 2],
+          [52.4862, -1.8904, "near Birmingham", "Overcast", 9.6, 21.5, 0.1, 3],
+          [53.4808, -2.2426, "near Manchester", "Light rain", 8.9, 25.0, 0.7, 61],
+          [54.8925, -2.9329, "near Carlisle", "Moderate rain", 7.5, 31.8, 1.5, 63],
+          [55.9533, -3.1883, "Princes Street, Edinburgh", "Partly cloudy", 7.8, 19.2, 0.0, 2]
+        ]
+      }
+    ];
+
+    const STRINGS = {
+      en: {
+        title: "Road Trip Weather Planner",
+        sub: "Desktop Workspace • OpenFreeMap Positron + MapLibre (v.004 Prototype)",
+        settings: "Settings",
+        secRoute: "1. Start & End Addresses",
+        currentLoc: "📍 Current Location",
+        swap: "⇅ Swap",
+        startLbl: "Start address or place",
+        endLbl: "Destination address or place",
+        dateLbl: "Departure Date",
+        timeLbl: "Time",
+        now: "Now",
+        samplesLbl: "Checkpoints:",
+        googleLbl: "Use Google Maps Directions",
+        osrmNote: "Default: OSRM (no key)",
+        gkeyNote: "Google API key required",
+        planBtn: "Plan Route & Weather",
+        tableTitle: "Route Weather Checkpoints",
+        tableSub: "Click row or ↑/↓",
+        thArr: "Arrival",
+        thDist: "Dist.",
+        thPlace: "Place / Near",
+        thWx: "Weather",
+        fitRoute: "Fit Route (Ctrl+0)",
+        good: "Good",
+        caution: "Caution",
+        bad: "Bad",
+        modalTitle: "⚙️ Settings",
+        setTheme: "Appearance",
+        setLang: "Language",
+        setUnit: "Distance units",
+        sysDef: "System default",
+        light: "Light",
+        dark: "Dark",
+        ofRoute: "of route",
+        kbd: "Wheel: Zoom • Drag: Pan • ↑/↓: Step stops • Esc: Clear • Ctrl+,: Settings"
+      },
+      de: {
+        title: "Roadtrip-Wetterplaner",
+        sub: "Desktop-Ansicht • OpenFreeMap Positron + MapLibre (v.004 Prototyp)",
+        settings: "Einstellungen",
+        secRoute: "1. Start- & Zieladresse",
+        currentLoc: "📍 Aktueller Standort",
+        swap: "⇅ Tauschen",
+        startLbl: "Startadresse oder Ort",
+        endLbl: "Zieladresse oder Ort",
+        dateLbl: "Abfahrtsdatum",
+        timeLbl: "Uhrzeit",
+        now: "Jetzt",
+        samplesLbl: "Punkte:",
+        googleLbl: "Google Maps Directions nutzen",
+        osrmNote: "Standard: OSRM (ohne Key)",
+        gkeyNote: "Google-API-Key nötig",
+        planBtn: "Route & Wetter planen",
+        tableTitle: "Wetter-Kontrollpunkte",
+        tableSub: "Klick oder ↑/↓",
+        thArr: "Ankunft",
+        thDist: "Entf.",
+        thPlace: "Ort / Nähe",
+        thWx: "Wetter",
+        fitRoute: "Route einpassen (Ctrl+0)",
+        good: "Gut",
+        caution: "Vorsicht",
+        bad: "Schlecht",
+        modalTitle: "⚙️ Einstellungen",
+        setTheme: "Erscheinungsbild",
+        setLang: "Sprache",
+        setUnit: "Entfernungseinheiten",
+        sysDef: "Systemstandard",
+        light: "Hell",
+        dark: "Dunkel",
+        ofRoute: "der Route",
+        kbd: "Mausrad: Zoom • Ziehen: Verschieben • ↑/↓: Punkte • Esc: Schließen • Ctrl+,: Einstellungen"
+      }
+    };
+
+    const state = {
+      presetId: "paris-ams",
+      samples: 12,
+      selectedIndex: 2,
+      appearance: "system",
+      language: "system",
+      unit: "system",
+      stops: [],
+      totalKm: 508.1,
+      durationMin: 358,
+      engineLabel: "OSRM",
+      radarEnabled: false
+    };
+
+    // MapLibre GL JS + OpenFreeMap Positron (zero API key, vector weather-scale basemap)
+    const map = new maplibregl.Map({
+      container: "map",
+      style: "https://tiles.openfreemap.org/styles/positron",
+      center: [3.7, 50.65],
+      zoom: 5.8
+    });
+    let scaleControl = new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" });
+    map.addControl(scaleControl, "bottom-left");
+
+    let mapReady = false;
+    let markerRefs = [];
+
+    map.on("load", () => {
+      mapReady = true;
+      map.addSource("radar-src", {
+        type: "geojson",
+        data: buildRadarGeoJson()
+      });
+      map.addLayer({
+        id: "radar-fill",
+        type: "circle",
+        source: "radar-src",
+        layout: { visibility: state.radarEnabled ? "visible" : "none" },
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 22, 8, 90],
+          "circle-color": ["get", "color"],
+          "circle-opacity": 0.28,
+          "circle-blur": 0.65
+        }
+      });
+
+      map.addSource("route-casing-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({
+        id: "route-casing",
+        type: "line",
+        source: "route-casing-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#1B2631", "line-width": 8 }
+      });
+
+      map.addSource("route-segments-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({
+        id: "route-segments",
+        type: "line",
+        source: "route-segments-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": ["get", "color"], "line-width": 4.8 }
+      });
+
+      map.on("click", "route-segments", (e) => {
+        if (e.lngLat) selectStop(findNearestStop(e.lngLat.lat, e.lngLat.lng), true);
+      });
+      map.on("mouseenter", "route-segments", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "route-segments", () => { map.getCanvas().style.cursor = ""; });
+
+      syncPositronTheme();
+      renderMap();
+      fitRouteBounds();
+    });
+
+    map.on("zoomend", () => renderMarkers());
+
+    function resolvedDark() {
+      if (state.appearance === "dark") return true;
+      if (state.appearance === "light") return false;
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    function resolvedLang() {
+      if (state.language === "de") return "de";
+      if (state.language === "en") return "en";
+      return (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+    }
+    function resolvedUnit() {
+      if (state.unit === "mi") return "mi";
+      if (state.unit === "km") return "km";
+      return "km";
+    }
+
+    function syncPositronTheme() {
+      if (!mapReady) return;
+      const dark = resolvedDark();
+      const canvas = map.getCanvas();
+      canvas.style.filter = dark ? "invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.95)" : "none";
+      map.setPaintProperty("route-casing", "line-color", dark ? "#0B1118" : "#1B2631");
+    }
+
+    function classifySeverity(code, precip, wind) {
+      const lightNonFreezingCodes = [51, 61];
+      if (precip > 0.5) return "bad";
+      if (code >= 51 && code <= 99 && !lightNonFreezingCodes.includes(code)) return "bad";
+      if ([1, 2, 3, 45, 48, 51, 61].includes(code) || wind > 30) return "caution";
+      return "good";
+    }
+
+    function formatDist(km) {
+      if (resolvedUnit() === "mi") return `${(km * 0.621371).toFixed(1)} mi`;
+      return `${km.toFixed(1)} km`;
+    }
+
+    function interpolateStops(preset, count) {
+      const wps = preset.waypoints;
+      const startTime = new Date(`${document.getElementById("input-date").value}T${document.getElementById("input-time").value || "15:30"}:00`);
+      const stops = [];
+      for (let i = 0; i < count; i++) {
+        const t = count === 1 ? 0 : i / (count - 1);
+        const pos = t * (wps.length - 1);
+        const lo = Math.floor(pos);
+        const hi = Math.min(wps.length - 1, lo + 1);
+        const frac = pos - lo;
+        const a = wps[lo];
+        const b = wps[hi];
+        const lat = a[0] + (b[0] - a[0]) * frac;
+        const lon = a[1] + (b[1] - a[1]) * frac;
+        const ref = frac < 0.5 ? a : b;
+        const km = preset.totalKm * t;
+        const arr = new Date(startTime.getTime() + preset.durationMin * 60000 * t);
+        const sev = classifySeverity(ref[7], ref[6], ref[5]);
+        stops.push({
+          index: i, lat, lon, place: ref[2], cond: ref[3],
+          temp: ref[4], wind: ref[5], precip: ref[6], code: ref[7],
+          km, arrival: arr, severity: sev
+        });
+      }
+      return stops;
+    }
+
+    function selectPreset(id) {
+      const p = PRESETS.find(x => x.id === id) || PRESETS[0];
+      state.presetId = p.id;
+      document.getElementById("input-start").value = p.start;
+      document.getElementById("input-end").value = p.end;
+      state.totalKm = p.totalKm;
+      state.durationMin = p.durationMin;
+      state.selectedIndex = Math.min(2, state.samples - 1);
+      calculateRoute();
+    }
+
+    function calculateRoute() {
+      const p = PRESETS.find(x => x.id === state.presetId) || PRESETS[0];
+      state.stops = interpolateStops(p, state.samples);
+      if (state.selectedIndex !== null && state.selectedIndex >= state.stops.length) {
+        state.selectedIndex = state.stops.length - 1;
+      }
+      renderAll();
+      fitRouteBounds();
+    }
+
+    function onSamplesChange(val) {
+      state.samples = Number(val);
+      document.getElementById("txt-samples-val").textContent = val;
+      calculateRoute();
+    }
+
+    function onEngineToggle() {
+      const isGoogle = document.getElementById("chk-google").checked;
+      document.getElementById("google-key-wrap").style.display = isGoogle ? "flex" : "none";
+      state.engineLabel = isGoogle ? "Google Maps" : "OSRM";
+      renderAll();
+    }
+
+    function swapAddresses() {
+      const s = document.getElementById("input-start");
+      const e = document.getElementById("input-end");
+      const tmp = s.value; s.value = e.value; e.value = tmp;
+      const p = PRESETS.find(x => x.id === state.presetId) || PRESETS[0];
+      p.waypoints = [...p.waypoints].reverse();
+      calculateRoute();
+    }
+
+    function useCurrentLocation() {
+      document.getElementById("input-start").value = "City Hall Plaza 4, Paris";
+    }
+
+    function setNow() {
+      const d = new Date();
+      document.getElementById("input-date").value = d.toISOString().slice(0, 10);
+      document.getElementById("input-time").value = d.toTimeString().slice(0, 5);
+      calculateRoute();
+    }
+
+    function showSuggestions(which, query) {
+      const menu = document.getElementById(which === "start" ? "ac-start" : "ac-end");
+      const q = (query || "").trim().toLowerCase();
+      const matches = EUROPEAN_PLACES.filter(p => !q || p.toLowerCase().includes(q)).slice(0, 5);
+      if (!matches.length) { menu.classList.remove("open"); return; }
+      menu.innerHTML = matches.map(m =>
+        `<div class="autocomplete-item" onmousedown="pickSuggestion('${which}', '${m.replace(/'/g, "\\'")}')">${m}</div>`
+      ).join("");
+      menu.classList.add("open");
+    }
+
+    function pickSuggestion(which, val) {
+      document.getElementById(which === "start" ? "input-start" : "input-end").value = val;
+      document.getElementById(which === "start" ? "ac-start" : "ac-end").classList.remove("open");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".field-group")) {
+        document.getElementById("ac-start").classList.remove("open");
+        document.getElementById("ac-end").classList.remove("open");
+      }
+    });
+
+    function selectStop(idx, pan = true) {
+      state.selectedIndex = idx;
+      renderMarkers();
+      renderTable();
+      renderInspector();
+      if (pan && idx !== null && state.stops[idx]) {
+        map.panTo([state.stops[idx].lon, state.stops[idx].lat], { duration: 450 });
+      }
+    }
+
+    function fitRouteBounds() {
+      if (!state.stops.length) return;
+      const bounds = new maplibregl.LngLatBounds();
+      state.stops.forEach(s => bounds.extend([s.lon, s.lat]));
+      map.fitBounds(bounds, { padding: 65, duration: 500 });
+    }
+
+    function zoomMap(delta) {
+      map.easeTo({ zoom: map.getZoom() + delta, duration: 250 });
+    }
+
+    function buildRadarGeoJson() {
+      const cells = [
+        [3.3, 50.6, "#1976D2"], [4.1, 51.1, "#0288D1"], [4.6, 51.6, "#26C6DA"],
+        [2.8, 50.2, "#43A047"], [11.4, 47.1, "#5C6BC0"], [-2.5, 54.2, "#1976D2"]
+      ];
+      return {
+        type: "FeatureCollection",
+        features: cells.map(([lon, lat, color]) => ({
+          type: "Feature",
+          properties: { color },
+          geometry: { type: "Point", coordinates: [lon, lat] }
+        }))
+      };
+    }
+
+    function toggleRadar() {
+      state.radarEnabled = !state.radarEnabled;
+      const btn = document.getElementById("btn-radar");
+      btn.style.background = state.radarEnabled ? "var(--primary)" : "transparent";
+      btn.style.color = state.radarEnabled ? "var(--on-primary)" : "var(--ink)";
+      if (mapReady) {
+        map.setLayoutProperty("radar-fill", "visibility", state.radarEnabled ? "visible" : "none");
+      }
+    }
+
+    function isIcyStop(s) {
+      return [56, 57, 66, 67, 71, 73, 75, 77, 85, 86].includes(s.code) || (s.temp <= 2.0 && s.precip > 0);
+    }
+
+    function segmentColor(sevA, sevB) {
+      const rank = { good: 0, caution: 1, bad: 2 };
+      const worst = (rank[sevA] >= rank[sevB]) ? sevA : sevB;
+      if (worst === "bad") return "#C62828";
+      if (worst === "caution") return "#F9A825";
+      return "#2E7D32";
+    }
+
+    function findNearestStop(lat, lon) {
+      let bestIdx = 0, bestDist = Infinity;
+      state.stops.forEach((s, i) => {
+        const d = Math.hypot(s.lat - lat, s.lon - lon);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      });
+      return bestIdx;
+    }
+
+    function renderMap() {
+      if (mapReady && state.stops.length >= 2) {
+        const coords = state.stops.map(s => [s.lon, s.lat]);
+        map.getSource("route-casing-src").setData({
+          type: "FeatureCollection",
+          features: [{ type: "Feature", geometry: { type: "LineString", coordinates: coords } }]
+        });
+        const segFeatures = [];
+        for (let i = 0; i < state.stops.length - 1; i++) {
+          const a = state.stops[i], b = state.stops[i + 1];
+          segFeatures.push({
+            type: "Feature",
+            properties: { color: segmentColor(a.severity, b.severity) },
+            geometry: { type: "LineString", coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }
+          });
+        }
+        map.getSource("route-segments-src").setData({
+          type: "FeatureCollection",
+          features: segFeatures
+        });
+      }
+      renderMarkers();
+    }
+
+    function renderMarkers() {
+      markerRefs.forEach(m => m.remove());
+      markerRefs = [];
+      const dark = resolvedDark();
+      const zoom = map.getZoom();
+      const declutter = zoom < 6.5 && state.stops.length > 14;
+      const showTemp = zoom >= 6.8;
+
+      state.stops.forEach((s, i) => {
+        const isEnd = i === 0 || i === state.stops.length - 1;
+        const isSel = i === state.selectedIndex;
+        const isPriority = isEnd || isSel || s.severity !== "good";
+        if (declutter && !isPriority && i % 2 !== 0) return;
+
+        const bg = s.severity === "bad" ? "#C62828" : s.severity === "caution" ? "#F9A825" : "#2E7D32";
+        const icyRing = isIcyStop(s) ? "border-color:#00E5FF;" : "";
+        const badgeHtml = (showTemp || isSel)
+          ? `<div style="margin-top:2px;background:${dark ? "#161D24" : "#FFFFFF"};color:${dark ? "#E7EEF4" : "#141C22"};border:1.5px solid ${bg};border-radius:6px;padding:0 4px;font-size:10px;font-weight:700;line-height:14px;white-space:nowrap;">${Math.round(s.temp)}°</div>`
+          : "";
+
+        const el = document.createElement("div");
+        el.style.display = "flex";
+        el.style.flexDirection = "column";
+        el.style.alignItems = "center";
+        el.innerHTML = `<div class="osm-marker-pin ${isEnd ? "endpoint" : ""}" style="background:${bg};${icyRing}">${i + 1}</div>${badgeHtml}`;
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectStop(i, true);
+        });
+
+        const m = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([s.lon, s.lat])
+          .addTo(map);
+        markerRefs.push(m);
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("stops-tbody");
+      tbody.innerHTML = state.stops.map((s, i) => {
+        const hh = s.arrival.toTimeString().slice(0, 5);
+        const dotColor = s.severity === "bad" ? "#C62828" : s.severity === "caution" ? "#F9A825" : "#2E7D32";
+        const sel = state.selectedIndex === i ? "selected" : "";
+        return `
+          <tr class="sev-${s.severity} ${sel}" onclick="selectStop(${i}, true)">
+            <td class="stop-num">#${i + 1}</td>
+            <td>${hh}</td>
+            <td>${formatDist(s.km)}</td>
+            <td class="stop-place">${s.place}</td>
+            <td class="stop-wx"><span class="sev-dot" style="background:${dotColor}"></span>${s.temp.toFixed(1)}°C • ${s.wind.toFixed(0)} km/h</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderInspector() {
+      const card = document.getElementById("inspector-card");
+      const t = STRINGS[resolvedLang()];
+      if (state.selectedIndex === null || !state.stops[state.selectedIndex]) {
+        card.classList.remove("open");
+        return;
+      }
+      const s = state.stops[state.selectedIndex];
+      const badgeColor = s.severity === "bad" ? "#C62828" : s.severity === "caution" ? "#F9A825" : "#2E7D32";
+      const sevLabel = t[s.severity];
+      const dt = s.arrival.toLocaleString(resolvedLang() === "de" ? "de-DE" : "en-GB", {
+        weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+      });
+      card.innerHTML = `
+        <div class="inspector-head">
+          <div class="inspector-title">#${s.index + 1} • ${s.place}</div>
+          <span class="sev-pill" style="background:${badgeColor}">${sevLabel}</span>
+        </div>
+        <div class="inspector-meta">
+          <div><strong>${dt}</strong></div>
+          <div>${s.cond}</div>
+          <div>${s.temp.toFixed(1)} °C • ${s.wind.toFixed(1)} km/h • ${s.precip.toFixed(1)} mm</div>
+        </div>
+        <div class="inspector-dist" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span>${formatDist(s.km)} ${t.ofRoute}</span>
+          <span style="display:inline-flex;gap:6px;">
+            <button class="mini-btn" ${s.index <= 0 ? "disabled style='opacity:0.4;cursor:default;'" : ""} onclick="selectStop(${s.index - 1}, true)">◀</button>
+            <button class="mini-btn" ${s.index >= state.stops.length - 1 ? "disabled style='opacity:0.4;cursor:default;'" : ""} onclick="selectStop(${s.index + 1}, true)">▶</button>
+          </span>
+        </div>
+      `;
+      card.classList.add("open");
+    }
+
+    function renderPresetsAndLegend() {
+      const t = STRINGS[resolvedLang()];
+      document.getElementById("preset-strip").innerHTML = PRESETS.map(p =>
+        `<button class="chip ${p.id === state.presetId ? "active" : ""}" onclick="selectPreset('${p.id}')">${p.label}</button>`
+      ).join("");
+
+      const good = state.stops.filter(s => s.severity === "good").length;
+      const cau = state.stops.filter(s => s.severity === "caution").length;
+      const bad = state.stops.filter(s => s.severity === "bad").length;
+      document.getElementById("legend-card").innerHTML = `
+        <span><span class="sev-dot" style="background:#2E7D32"></span>${t.good} (${good})</span>
+        <span><span class="sev-dot" style="background:#F9A825"></span>${t.caution} (${cau})</span>
+        <span><span class="sev-dot" style="background:#C62828"></span>${t.bad} (${bad})</span>
+      `;
+    }
+
+    function renderLabelsAndTheme() {
+      document.body.classList.toggle("dark", resolvedDark());
+      syncPositronTheme();
+      const t = STRINGS[resolvedLang()];
+      const hrs = Math.floor(state.durationMin / 60);
+      const mins = state.durationMin % 60;
+      document.getElementById("txt-app-title").textContent = t.title;
+      document.getElementById("txt-app-sub").textContent = t.sub;
+      document.getElementById("txt-settings-btn").textContent = t.settings;
+      document.getElementById("txt-route-pill").textContent = `${formatDist(state.totalKm)} • est. ${hrs}h ${mins}m • ${state.engineLabel}`;
+      document.getElementById("txt-sec-route").textContent = t.secRoute;
+      document.getElementById("btn-current").textContent = t.currentLoc;
+      document.getElementById("btn-swap").textContent = t.swap;
+      document.getElementById("lbl-start").textContent = t.startLbl;
+      document.getElementById("lbl-end").textContent = t.endLbl;
+      document.getElementById("lbl-date").textContent = t.dateLbl;
+      document.getElementById("lbl-time").textContent = t.timeLbl;
+      document.getElementById("btn-now").textContent = t.now;
+      document.getElementById("lbl-samples").textContent = t.samplesLbl;
+      document.getElementById("lbl-google").textContent = t.googleLbl;
+      document.getElementById("txt-engine-note").textContent = document.getElementById("chk-google").checked ? t.gkeyNote : t.osrmNote;
+      document.getElementById("btn-plan").firstElementChild.textContent = t.planBtn;
+      document.getElementById("txt-table-title").textContent = t.tableTitle;
+      document.getElementById("txt-table-sub").textContent = t.tableSub;
+      document.getElementById("th-arrival").textContent = t.thArr;
+      document.getElementById("th-dist").textContent = t.thDist;
+      document.getElementById("th-place").textContent = t.thPlace;
+      document.getElementById("th-wx").textContent = t.thWx;
+      document.getElementById("btn-fit").textContent = t.fitRoute;
+      document.getElementById("kbd-hint").textContent = t.kbd;
+    }
+
+    function renderSettingsOptions() {
+      const t = STRINGS[resolvedLang()];
+      document.getElementById("txt-modal-title").textContent = t.modalTitle;
+      document.getElementById("txt-set-theme").textContent = t.setTheme;
+      document.getElementById("txt-set-lang").textContent = t.setLang;
+      document.getElementById("txt-set-unit").textContent = t.setUnit;
+
+      document.getElementById("theme-options").innerHTML = [
+        ["system", t.sysDef], ["light", t.light], ["dark", t.dark]
+      ].map(([v, lbl]) => `<button class="radio-pill ${state.appearance === v ? "active" : ""}" onclick="state.appearance='${v}';renderAll();renderSettingsOptions();">${lbl}</button>`).join("");
+
+      document.getElementById("lang-options").innerHTML = [
+        ["system", t.sysDef], ["en", "English"], ["de", "Deutsch"]
+      ].map(([v, lbl]) => `<button class="radio-pill ${state.language === v ? "active" : ""}" onclick="state.language='${v}';renderAll();renderSettingsOptions();">${lbl}</button>`).join("");
+
+      document.getElementById("unit-options").innerHTML = [
+        ["system", t.sysDef], ["km", "km"], ["mi", "mi"]
+      ].map(([v, lbl]) => `<button class="radio-pill ${state.unit === v ? "active" : ""}" onclick="state.unit='${v}';scaleControl.setUnit(resolvedUnit()==='mi'?'imperial':'metric');renderAll();renderSettingsOptions();">${lbl}</button>`).join("");
+    }
+
+    function openSettings() {
+      renderSettingsOptions();
+      document.getElementById("settings-modal").classList.add("open");
+    }
+    function closeSettings() {
+      document.getElementById("settings-modal").classList.remove("open");
+    }
+
+    function renderAll() {
+      renderLabelsAndTheme();
+      renderPresetsAndLegend();
+      renderMap();
+      renderTable();
+      renderInspector();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.key === ",") { e.preventDefault(); openSettings(); return; }
+      if (e.ctrlKey && e.key === "0") { e.preventDefault(); fitRouteBounds(); return; }
+      if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); calculateRoute(); return; }
+      if (e.key === "Escape") {
+        if (document.getElementById("settings-modal").classList.contains("open")) closeSettings();
+        else selectStop(null, false);
+        return;
+      }
+      if (document.activeElement.tagName !== "INPUT") {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          const next = state.selectedIndex === null ? 0 : Math.min(state.stops.length - 1, state.selectedIndex + 1);
+          selectStop(next, true);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          const prev = state.selectedIndex === null ? 0 : Math.max(0, state.selectedIndex - 1);
+          selectStop(prev, true);
+        }
+      }
+    });
+
+    calculateRoute();
+  </script>
+</body>
+</html>

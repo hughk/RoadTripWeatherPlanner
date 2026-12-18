@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,14 +35,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
 import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.DistanceUnitMode
 import de.osm.roadtripweather.domain.LanguageMode
-import de.osm.roadtripweather.domain.RoadType
 import de.osm.roadtripweather.domain.ThemeMode
 
 private val SettingsGearIcon: ImageVector by lazy {
@@ -129,17 +125,10 @@ fun SettingsScreen(
   languageMode: LanguageMode,
   themeMode: ThemeMode,
   distanceUnitMode: DistanceUnitMode,
-  roadTypes: List<RoadType>,
   strings: AppStrings,
   onSelectLanguageMode: (LanguageMode) -> Unit,
   onSelectThemeMode: (ThemeMode) -> Unit,
   onSelectDistanceUnitMode: (DistanceUnitMode) -> Unit,
-  onRoadTypeNameChange: (String, String) -> Unit,
-  onRoadTypeAverageSpeedChange: (String, Double) -> Unit,
-  onRoadTypeMinSpeedChange: (String, Double) -> Unit,
-  onAddRoadType: () -> Unit,
-  onRemoveRoadType: (String) -> Unit,
-  onResetRoadTypes: () -> Unit,
   onNavigateBack: () -> Unit,
 ) {
   BackHandler(onBack = onNavigateBack)
@@ -307,55 +296,6 @@ fun SettingsScreen(
         }
       }
 
-      // Road Types & Speeds Section
-      Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-      ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-          Text(
-            text = strings.settingsRoadTypesSection,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-          )
-          Text(
-            text = strings.settingsRoadTypesSubtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-          )
-
-          roadTypes.forEachIndexed { index, roadType ->
-            if (index > 0) HorizontalDivider()
-            RoadTypeEditorRow(
-              roadType = roadType,
-              strings = strings,
-              onNameChange = { onRoadTypeNameChange(roadType.id, it) },
-              onAverageSpeedChange = { onRoadTypeAverageSpeedChange(roadType.id, it) },
-              onMinSpeedChange = { onRoadTypeMinSpeedChange(roadType.id, it) },
-              onRemove = { onRemoveRoadType(roadType.id) },
-            )
-          }
-
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            TextButton(onClick = onAddRoadType) {
-              Text(text = "+ ${strings.addRoadTypeButton}")
-            }
-            TextButton(onClick = onResetRoadTypes) {
-              Text(text = strings.resetRoadTypesButton)
-            }
-          }
-        }
-      }
-
       // About Section
       Card(
         modifier = Modifier.fillMaxWidth(),
@@ -409,67 +349,3 @@ private fun ThemeOptionRow(
     )
   }
 }
-
-@Composable
-private fun RoadTypeEditorRow(
-  roadType: RoadType,
-  strings: AppStrings,
-  onNameChange: (String) -> Unit,
-  onAverageSpeedChange: (Double) -> Unit,
-  onMinSpeedChange: (Double) -> Unit,
-  onRemove: () -> Unit,
-) {
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(vertical = 8.dp),
-    verticalArrangement = Arrangement.spacedBy(6.dp),
-  ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      OutlinedTextField(
-        value = roadType.nameEn,
-        onValueChange = onNameChange,
-        label = { Text(strings.roadTypeNameLabel) },
-        singleLine = true,
-        modifier = Modifier.weight(1f),
-      )
-      IconButton(onClick = onRemove) {
-        Text(
-          text = "✕",
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.error,
-        )
-      }
-    }
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      OutlinedTextField(
-        value = formatSpeed(roadType.averageSpeedKmh),
-        onValueChange = { value -> value.toDoubleOrNull()?.let(onAverageSpeedChange) },
-        label = { Text(strings.roadTypeAvgSpeedLabel) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.weight(1f),
-      )
-      OutlinedTextField(
-        value = formatSpeed(roadType.minSpeedKmh),
-        onValueChange = { value -> value.toDoubleOrNull()?.let(onMinSpeedChange) },
-        label = { Text(strings.roadTypeMinSpeedLabel) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.weight(1f),
-      )
-    }
-  }
-}
-
-/** Renders a speed without a trailing `.0` (110.0 → "110"). */
-private fun formatSpeed(speedKmh: Double): String =
-  if (speedKmh % 1.0 == 0.0) speedKmh.toLong().toString() else speedKmh.toString()

@@ -8,8 +8,10 @@ import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
 import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.GeometryUtils
 import de.osm.roadtripweather.domain.LatLon
+import de.osm.roadtripweather.domain.PointWeatherForecast
+import de.osm.roadtripweather.domain.ResolvedPlaceLabel
 import de.osm.roadtripweather.domain.RouteGeometry
-import de.osm.roadtripweather.domain.RoadTypeProfile
+import de.osm.roadtripweather.domain.RouteWeatherStop
 import de.osm.roadtripweather.domain.SampledRoutePoint
 import de.osm.roadtripweather.domain.Severity
 import de.osm.roadtripweather.domain.WeatherClassifier
@@ -239,146 +241,47 @@ class RoadTripPlannerTest {
     }
   }
 
-  // --- Road types & average speeds ---
-
-  private val roadTypeDefaults = de.osm.roadtripweather.domain.RoadType.defaultProfile()
-
   @Test
-  fun roadTypeCodec_jsonRoundTrip_preservesProfile() {
-    val encoded = de.osm.roadtripweather.domain.RoadTypeCodec.encode(roadTypeDefaults)
-    val decoded = de.osm.roadtripweather.domain.RoadTypeCodec.decode(encoded)
-
-    assertEquals(roadTypeDefaults, decoded)
-    // Invalid JSON decodes to null so the store can fall back to the default profile
-    assertNull(de.osm.roadtripweather.domain.RoadTypeCodec.decode("not json"))
-    // Unknown fields (from newer app versions) are ignored
-    val withExtra = """[{"id":"x","nameDe":"A","nameEn":"A","averageSpeedKmh":80.0,
-      "minSpeedKmh":50.0,"futureField":1}]"""
-    assertEquals(1, de.osm.roadtripweather.domain.RoadTypeCodec.decode(withExtra)?.size)
-  }
-
-  @Test
-  fun roadTypeClassification_matchesByMinSpeedDescending() {
-    // 120 km/h segment → Autobahn (min 100)
-    assertEquals("autobahn", RoadTypeProfile.classifySpeed(120.0, roadTypeDefaults)?.id)
-    // 75 km/h segment → Landstraße (min 50)
-    assertEquals("landstrasse", RoadTypeProfile.classifySpeed(75.0, roadTypeDefaults)?.id)
-    // 30 km/h segment → falls through to the lowest threshold (Innerorts, min 0)
-    assertEquals("innerorts", RoadTypeProfile.classifySpeed(30.0, roadTypeDefaults)?.id)
-    // Exactly at the boundary belongs to the higher type
-    assertEquals("autobahn", RoadTypeProfile.classifySpeed(100.0, roadTypeDefaults)?.id)
-    // Empty profile → no classification (router-duration fallback)
-    assertNull(RoadTypeProfile.classifySpeed(120.0, emptyList()))
-  }
-
-  @Test
-  fun segmentDurations_useEditableAverageSpeeds() {
-    // Two straight segments along the equator, ~100 km each
-    val points = listOf(
-      LatLon(0.0, 0.0),
-      LatLon(0.0, 0.8993204),
-      LatLon(0.0, 1.7986408),
-    )
-    val segmentMeters = GeometryUtils.haversineMeters(points[0], points[1])
+  fun coloredRouteSegments_assignWorstEndpointSeverityAndPreserveOrder() {
     val route = RouteGeometry(
-      points = points,
-      totalDistanceMeters = 200_000.0,
-      totalDurationSeconds = 3 * 3600.0,
-      providerLabel = "OSRM (OpenStreetMap)",
-      segmentSpeedsKmh = listOf(120.0, 30.0), // OSRM router speeds: Autobahn, City
+      points = listOf(
+        LatLon(48.85, 2.35),
+        LatLon(49.50, 2.60),
+        LatLon(50.62, 3.05),
+        LatLon(51.50, 4.00),
+        LatLon(52.37, 4.89),
+      ),
+      totalDistanceMeters = 500_000.0,
+      totalDurationSeconds = 18_000.0,
+      providerLabel = "OSRM",
     )
-
-    val durations = RoadTypeProfile.segmentDurationsSeconds(route, roadTypeDefaults)
-    assertNotNull(durations)
-    // Segment 1: ~100 km at user's Autobahn average 110 km/h
-    assertEquals(segmentMeters / (110.0 / 3.6), durations!![0], 0.5)
-    // Segment 2: ~100 km at user's City average 35 km/h
-    assertEquals(segmentMeters / (35.0 / 3.6), durations[1], 0.5)
-
-    // No segment speeds (e.g. Google routing) → fallback (null)
-    assertNull(
-      RoadTypeProfile.segmentDurationsSeconds(
-        route.copy(segmentSpeedsKmh = null),
-        roadTypeDefaults,
+    val t0 = ZonedDateTime.of(2026, 12, 11, 10, 0, 0, 0, ZoneId.of("Europe/Berlin"))
+    val sampled = GeometryUtils.sampleRouteEvenly(route, sampleCount = 3, departureTime = t0)
+    val severities = listOf(Severity.GOOD, Severity.CAUTION, Severity.BAD)
+    val stops = sampled.mapIndexed { idx, pt ->
+      RouteWeatherStop(
+        point = pt,
+        place = ResolvedPlaceLabel("Stop $idx", isApproximate = false),
+        weather = PointWeatherForecast(
+          weatherCode = 0,
+          conditionDescription = "Test",
+          temperatureC = 10.0,
+          precipitationMm = 0.0,
+          windSpeedKmh = 10.0,
+          matchedSlotTime = pt.arrivalTime,
+          isOutOfRange = false,
+          severity = severities[idx],
+        ),
       )
-    )
-    // Empty profile → fallback (null)
-    assertNull(RoadTypeProfile.segmentDurationsSeconds(route, emptyList()))
-    // Mismatched segment count → fallback (null)
-    assertNull(
-      RoadTypeProfile.segmentDurationsSeconds(
-        route.copy(segmentSpeedsKmh = listOf(120.0)),
-        roadTypeDefaults,
-      )
-    )
-  }
+    }
 
-  @Test
-  fun sampleRouteEvenly_usesRoadTypeSpeedsForArrivalTimes() {
-    val departure = ZonedDateTime.of(2026, 12, 7, 9, 0, 0, 0, berlinZone)
-    val points = listOf(
-      LatLon(0.0, 0.0),
-      LatLon(0.0, 0.8993204),
-      LatLon(0.0, 1.7986408),
-    )
-    val segmentMeters = GeometryUtils.haversineMeters(points[0], points[1])
-    val route = RouteGeometry(
-      points = points,
-      totalDistanceMeters = 200_000.0,
-      totalDurationSeconds = 3 * 3600.0, // router estimate, ignored when profile applies
-      providerLabel = "OSRM (OpenStreetMap)",
-      segmentSpeedsKmh = listOf(120.0, 30.0),
-    )
-
-    val samples = GeometryUtils.sampleRouteEvenly(
-      route = route,
-      sampleCount = 3,
-      departureTime = departure,
-      roadTypes = roadTypeDefaults,
-    )
-
-    // Midpoint arrives after the first segment: ~100 km at 110 km/h
-    val expectedMidpointSeconds = Math.round(segmentMeters / (110.0 / 3.6))
-    assertEquals(
-      departure.plusSeconds(expectedMidpointSeconds).toInstant(),
-      samples[1].arrivalTime.toInstant(),
-    )
-    // End arrives after both segments (implementation rounds the summed seconds)
-    val expectedEndSeconds = Math.round(
-      segmentMeters / (110.0 / 3.6) + segmentMeters / (35.0 / 3.6)
-    )
-    assertEquals(
-      departure.plusSeconds(expectedEndSeconds).toInstant(),
-      samples[2].arrivalTime.toInstant(),
-    )
-    // Start is the departure time
-    assertEquals(departure.toInstant(), samples[0].arrivalTime.toInstant())
-  }
-
-  @Test
-  fun sampleRouteEvenly_fallsBackToRouterDurationWithoutRoadTypes() {
-    val departure = ZonedDateTime.of(2026, 12, 7, 9, 0, 0, 0, berlinZone)
-    val points = listOf(
-      LatLon(0.0, 0.0),
-      LatLon(0.0, 0.8993204),
-      LatLon(0.0, 1.7986408),
-    )
-    val route = RouteGeometry(
-      points = points,
-      totalDistanceMeters = 200_000.0,
-      totalDurationSeconds = 3 * 3600.0,
-      providerLabel = "OSRM (OpenStreetMap)",
-      segmentSpeedsKmh = listOf(120.0, 30.0),
-    )
-
-    val samples = GeometryUtils.sampleRouteEvenly(
-      route = route,
-      sampleCount = 3,
-      departureTime = departure,
-      roadTypes = emptyList(), // profile deleted → proportional router duration
-    )
-
-    assertEquals(departure.plusSeconds(5400L).toInstant(), samples[1].arrivalTime.toInstant())
-    assertEquals(departure.plusSeconds(3 * 3600L).toInstant(), samples[2].arrivalTime.toInstant())
+    val segments = GeometryUtils.buildColoredRouteSegments(route.points, stops)
+    assertEquals(2, segments.size)
+    assertEquals(Severity.CAUTION, segments[0].severity)
+    assertEquals(Severity.BAD, segments[1].severity)
+    assertEquals(stops[0].point.location, segments[0].points.first())
+    assertEquals(stops[1].point.location, segments[0].points.last())
+    assertEquals(stops[1].point.location, segments[1].points.first())
+    assertEquals(stops[2].point.location, segments[1].points.last())
   }
 }

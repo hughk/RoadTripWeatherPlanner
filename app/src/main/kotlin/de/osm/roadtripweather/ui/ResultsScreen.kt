@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -36,7 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +108,7 @@ fun ResultsScreen(
 
   val strings = AppStrings.forLanguage(language)
   var recenterTrigger by remember { mutableIntStateOf(0) }
+  var radarEnabled by rememberSaveable { mutableStateOf(false) }
   val tableListState = rememberLazyListState()
 
   LaunchedEffect(selectedStopIndex) {
@@ -200,6 +205,7 @@ fun ResultsScreen(
           language = language,
           distanceUnit = distanceUnit,
           isDarkTheme = isDarkTheme,
+          radarEnabled = radarEnabled,
           selectedStopIndex = selectedStopIndex,
           recenterTrigger = recenterTrigger,
           onSelectStop = onSelectStop,
@@ -238,21 +244,46 @@ fun ResultsScreen(
           }
         }
 
-        // Recenter whole route button (top-right)
-        FilledTonalButton(
-          onClick = {
-            onSelectStop(null)
-            recenterTrigger++
-          },
+        // Top-right map action buttons: Fit Route + Radar toggle (stacked to avoid overlapping legend)
+        Column(
           modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(8.dp)
-            .height(34.dp),
+            .padding(8.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalAlignment = Alignment.End,
         ) {
-          Text(
-            text = strings.wholeRouteButton,
-            style = MaterialTheme.typography.labelSmall,
-          )
+          FilledTonalButton(
+            onClick = {
+              onSelectStop(null)
+              recenterTrigger++
+            },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            modifier = Modifier.height(32.dp),
+          ) {
+            Text(
+              text = strings.wholeRouteButton,
+              style = MaterialTheme.typography.labelSmall,
+            )
+          }
+
+          FilledTonalButton(
+            onClick = { radarEnabled = !radarEnabled },
+            colors = if (radarEnabled) {
+              ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+              )
+            } else {
+              ButtonDefaults.filledTonalButtonColors()
+            },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            modifier = Modifier.height(32.dp),
+          ) {
+            Text(
+              text = "🌧 Radar",
+              style = MaterialTheme.typography.labelSmall,
+            )
+          }
         }
 
         // OSM Attribution badge (bottom-right)
@@ -262,7 +293,7 @@ fun ResultsScreen(
           modifier = Modifier.align(Alignment.BottomEnd),
         ) {
           Text(
-            text = "© OpenStreetMap",
+            text = "© OpenFreeMap • OpenStreetMap",
             style = MaterialTheme.typography.labelSmall,
             color = overlaySubInk,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

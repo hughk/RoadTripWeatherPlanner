@@ -56,18 +56,12 @@ object GeometryUtils {
 
   /**
    * Samples [sampleCount] points evenly by cumulative Haversine distance (`step = total / (N - 1)`)
-   * and projects arrival time at each sample.
-   *
-   * When [roadTypes] is non-empty and the route carries OSRM segment speeds, each segment's
-   * duration is `distance / (user's average speed for that segment's classified road type)`,
-   * and arrival times are interpolated over the cumulative time profile. Otherwise arrival
-   * falls back to `departureTime + fraction * totalDurationSeconds` (router duration).
+   * and projects arrival time at each sample as `departureTime + fraction * totalDurationSeconds`.
    */
   fun sampleRouteEvenly(
     route: RouteGeometry,
     sampleCount: Int,
     departureTime: ZonedDateTime,
-    roadTypes: List<RoadType> = emptyList(),
   ): List<SampledRoutePoint> {
     require(sampleCount >= 2) { "Es müssen mindestens 2 Messpunkte ausgewählt werden." }
     require(route.points.isNotEmpty()) { "Routengeometrie enthält keine Koordinaten." }
@@ -106,14 +100,6 @@ object GeometryUtils {
       }
     }
 
-    // Cumulative travel time (seconds) at each polyline node, from the user's road-type speeds.
-    val segmentDurations = RoadTypeProfile.segmentDurationsSeconds(route, roadTypes)
-    val cumTimeAtNode = segmentDurations?.let { durations ->
-      DoubleArray(poly.size).also { cum ->
-        for (i in durations.indices) cum[i + 1] = cum[i] + durations[i]
-      }
-    }
-
     val stepMeters = totalHaversineMeters / (sampleCount - 1).toDouble()
     val result = ArrayList<SampledRoutePoint>(sampleCount)
     var segIdx = 0
@@ -146,19 +132,7 @@ object GeometryUtils {
         }
       }
 
-      val arrivalSeconds = when {
-        i == 0 -> 0L
-        i == sampleCount - 1 && cumTimeAtNode != null -> cumTimeAtNode.last().roundToLong()
-        cumTimeAtNode != null -> {
-          val segStartDist = cumDist[segIdx]
-          val segEndDist = cumDist[segIdx + 1]
-          val segLen = segEndDist - segStartDist
-          val t = if (segLen <= 1e-9) 0.0 else ((targetMeters - segStartDist) / segLen).coerceIn(0.0, 1.0)
-          (cumTimeAtNode[segIdx] + t * (cumTimeAtNode[segIdx + 1] - cumTimeAtNode[segIdx])).roundToLong()
-        }
-        else -> (fraction * route.totalDurationSeconds).roundToLong()
-      }
-
+      val arrivalSeconds = (fraction * route.totalDurationSeconds).roundToLong()
       result.add(
         SampledRoutePoint(
           index = i,
@@ -212,4 +186,57 @@ object GeometryUtils {
 
     return poly
   }
+
+  /**
+   * Splits [routePoints] into consecutive sub-polylines between adjacent [stops] so each
+   * segment can be rendered in the worse weather [Severity] of its two endpoints.
+   */
+  fun buildColoredRouteSegments(
+    routePoints: List<LatLon>,
+    stops: List<RouteWeatherStop>,
+  ): List<ColoredRouteSegment> {
+    if (routePoints.size < 2 || stops.isEmpty()) return emptyList()
+    if (stops.size == 1) {
+      return listOf(ColoredRouteSegment(routePoints, stops.first().weather.severity))
+    }
+
+    val cumDist = cumulativeDistancesMeters(routePoints)
+    val totalDist = cumDist.last()
+    if (totalDist <= 0.0) {
+      val worst = stops.maxByOrNull { it.weather.severity.ordinal }?.weather?.severity ?: Severity.GOOD
+      return listOf(ColoredRouteSegment(routePoints, worst))
+    }
+
+    val segments = ArrayList<ColoredRouteSegment>(stops.size - 1)
+    for (i in 0 until stops.size - 1) {
+      val startStop = stops[i]
+      val endStop = stops[i + 1]
+      val startDist = startStop.point.fraction.coerceIn(0.0, 1.0) * totalDist
+      val endDist = endStop.point.fraction.coerceIn(0.0, 1.0) * totalDist
+
+      val segPoints = ArrayList<LatLon>()
+      segPoints.add(startStop.point.location)
+      for (k in routePoints.indices) {
+        val d = cumDist[k]
+        if (d > startDist && d < endDist) {
+          segPoints.add(routePoints[k])
+        }
+      }
+      segPoints.add(endStop.point.location)
+
+      val segmentSeverity = if (startStop.weather.severity.ordinal >= endStop.weather.severity.ordinal) {
+        startStop.weather.severity
+      } else {
+        endStop.weather.severity
+      }
+      segments.add(ColoredRouteSegment(points = segPoints, severity = segmentSeverity))
+    }
+    return segments
+  }
 }
+
+/** A contiguous slice of the route polyline colored by the worst weather severity of its endpoints. */
+data class ColoredRouteSegment(
+  val points: List<LatLon>,
+  val severity: Severity,
+)

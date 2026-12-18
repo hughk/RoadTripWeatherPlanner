@@ -275,10 +275,17 @@
                 <text id="map-city-koeln" x="218" y="358">Rome</text>
               </g>
 
-              <polyline id="route-casing" points="" fill="none" stroke-width="7.5"
+              <g id="radar-layer" class="hidden" pointer-events="none">
+                <circle cx="152" cy="182" r="38" fill="#1976d2" opacity="0.26" />
+                <circle cx="164" cy="164" r="28" fill="#0288d1" opacity="0.30" />
+                <circle cx="176" cy="148" r="20" fill="#26c6da" opacity="0.26" />
+                <circle cx="188" cy="264" r="30" fill="#5c6bc0" opacity="0.26" />
+                <circle cx="88" cy="126" r="32" fill="#1976d2" opacity="0.24" />
+              </g>
+
+              <polyline id="route-casing" points="" fill="none" stroke-width="7.8"
                         stroke-linecap="round" stroke-linejoin="round" />
-              <polyline id="route-main" points="" fill="none" stroke-width="4.5"
-                        stroke-linecap="round" stroke-linejoin="round" />
+              <g id="route-segments-layer"></g>
 
               <g id="markers-layer"></g>
             </svg>
@@ -298,8 +305,19 @@
               </span>
             </div>
 
-            <button id="btn-fit-route" onclick="clearSelection()"
-              class="absolute top-2 right-2 rounded-full px-2.5 py-1 shadow text-xs font-semibold hover:opacity-90"></button>
+            <div class="absolute top-2 right-2 flex items-center gap-1.5">
+              <button id="btn-radar-mobile" onclick="toggleMobileRadar()"
+                class="rounded-full px-2.5 py-1 shadow text-xs font-semibold hover:opacity-90"
+                style="background:rgba(255,255,255,0.92);color:#1c1b1f;">🌧 Radar</button>
+              <button id="btn-fit-route" onclick="clearSelection()"
+                class="rounded-full px-2.5 py-1 shadow text-xs font-semibold hover:opacity-90"></button>
+            </div>
+
+            <div id="map-scale-bar" class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1.5"
+                 style="background:rgba(255,255,255,0.86);color:#1c1b1f;">
+              <span style="display:inline-block;width:36px;height:4px;border-bottom:2px solid currentColor;border-left:2px solid currentColor;border-right:2px solid currentColor;"></span>
+              <span id="map-scale-label">100 km</span>
+            </div>
 
             <div id="marker-popup"
                  class="hidden absolute left-3 right-3 bottom-7 rounded-xl p-3 shadow-xl border-2 transition">
@@ -313,7 +331,13 @@
               <div id="pop-time" class="text-xs font-bold mt-1"></div>
               <div id="pop-cond" class="text-xs mt-0.5"></div>
               <div id="pop-metrics" class="text-xs mt-0.5"></div>
-              <div id="pop-km" class="text-xs font-bold mt-1"></div>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <div id="pop-km" class="text-xs font-bold"></div>
+                <div class="flex items-center gap-1.5">
+                  <button id="pop-prev" onclick="stepStop(-1)" class="px-2 py-0.5 rounded text-xs font-bold">◀</button>
+                  <button id="pop-next" onclick="stepStop(1)" class="px-2 py-0.5 rounded text-xs font-bold">▶</button>
+                </div>
+              </div>
             </div>
 
             <div id="map-attr-box" class="absolute bottom-0 right-0 px-1.5 py-0.5 rounded-tl text-xs">
@@ -869,8 +893,7 @@
       document.getElementById("map-rivers").setAttribute("stroke", isDark ? "#2b546b" : "#9ecae1");
       document.getElementById("map-highways").setAttribute("stroke", isDark ? "#6b4c28" : "#f6c28b");
       document.getElementById("map-labels").setAttribute("fill", isDark ? "#b8c4d0" : "#5b646e");
-      document.getElementById("route-casing").setAttribute("stroke", isDark ? "#082e66" : "#0D47A1");
-      document.getElementById("route-main").setAttribute("stroke", isDark ? "#4fc3f7" : "#1E88E5");
+      document.getElementById("route-casing").setAttribute("stroke", isDark ? "#0b1118" : "#1b2631");
 
       setStyles("map-legend-box", {
         background: isDark ? "rgba(26,32,38,0.93)" : "rgba(255,255,255,0.94)",
@@ -1216,7 +1239,34 @@
       const preset = PRESETS[currentPresetIdx];
       const polyPts = preset.waypoints.map(p => `${p.x},${p.y}`).join(" ");
       document.getElementById("route-casing").setAttribute("points", polyPts);
-      document.getElementById("route-main").setAttribute("points", polyPts);
+
+      const segLayer = document.getElementById("route-segments-layer");
+      segLayer.innerHTML = "";
+      const sevRank = { GOOD: 0, CAUTION: 1, BAD: 2 };
+      for (let i = 0; i < currentStops.length - 1; i++) {
+        const a = currentStops[i];
+        const b = currentStops[i + 1];
+        const worstKey = sevRank[a.sev.key] >= sevRank[b.sev.key] ? a.sev.key : b.sev.key;
+        const segColor = worstKey === "BAD"
+          ? (isDark ? "#ef5350" : "#c62828")
+          : worstKey === "CAUTION"
+            ? (isDark ? "#fbc02d" : "#f9a825")
+            : (isDark ? "#43a047" : "#2e7d32");
+        const segLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        segLine.setAttribute("x1", a.pos.x);
+        segLine.setAttribute("y1", a.pos.y);
+        segLine.setAttribute("x2", b.pos.x);
+        segLine.setAttribute("y2", b.pos.y);
+        segLine.setAttribute("stroke", segColor);
+        segLine.setAttribute("stroke-width", "4.8");
+        segLine.setAttribute("stroke-linecap", "round");
+        segLine.style.cursor = "pointer";
+        segLine.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectStop(i);
+        });
+        segLayer.appendChild(segLine);
+      }
 
       let good = 0, caution = 0, bad = 0;
       const g = document.getElementById("markers-layer");
@@ -1248,13 +1298,14 @@
           group.appendChild(halo);
         }
 
+        const isIcy = (stop.temp !== null && stop.temp <= 2.0 && (stop.precip || 0) > 0) || [56, 57, 66, 67, 71, 73, 75, 77, 85, 86].includes(stop.code);
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         circle.setAttribute("cx", stop.pos.x);
         circle.setAttribute("cy", stop.pos.y);
         circle.setAttribute("r", radius);
         circle.setAttribute("fill", stop.sev.color);
-        circle.setAttribute("stroke", isDark ? "#e6ecf2" : "#ffffff");
-        circle.setAttribute("stroke-width", "2.3");
+        circle.setAttribute("stroke", isIcy ? "#00e5ff" : (isDark ? "#e6ecf2" : "#ffffff"));
+        circle.setAttribute("stroke-width", isIcy ? "2.8" : "2.3");
         group.appendChild(circle);
 
         const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -1266,6 +1317,29 @@
         label.setAttribute("fill", stop.sev.textOnBadge);
         label.textContent = String(stop.index + 1);
         group.appendChild(label);
+
+        if ((isSelected || isEnd) && stop.temp !== null) {
+          const pill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          pill.setAttribute("x", stop.pos.x - 14);
+          pill.setAttribute("y", stop.pos.y + radius + 2);
+          pill.setAttribute("width", "28");
+          pill.setAttribute("height", "13");
+          pill.setAttribute("rx", "5");
+          pill.setAttribute("fill", isDark ? "#1c2229" : "#ffffff");
+          pill.setAttribute("stroke", stop.sev.color);
+          pill.setAttribute("stroke-width", "1.2");
+          group.appendChild(pill);
+
+          const tLbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          tLbl.setAttribute("x", stop.pos.x);
+          tLbl.setAttribute("y", stop.pos.y + radius + 11.5);
+          tLbl.setAttribute("text-anchor", "middle");
+          tLbl.setAttribute("font-size", "9");
+          tLbl.setAttribute("font-weight", "bold");
+          tLbl.setAttribute("fill", isDark ? "#e6ecf2" : "#1c1b1f");
+          tLbl.textContent = `${Math.round(stop.temp)}°`;
+          group.appendChild(tLbl);
+        }
 
         g.appendChild(group);
       });
@@ -1317,6 +1391,36 @@
       const popKm = document.getElementById("pop-km");
       popKm.textContent = t.kmOfRoute(fmtNum(convertKm(s.distKm)), distUnit);
       popKm.style.color = isDark ? "#64b5f6" : "#0d47a1";
+
+      const prevBtn = document.getElementById("pop-prev");
+      const nextBtn = document.getElementById("pop-next");
+      const navBg = isDark ? "#2a3440" : "#e3eef7";
+      const navInk = isDark ? "#64b5f6" : "#0d47a1";
+      prevBtn.style.background = navBg;
+      prevBtn.style.color = navInk;
+      prevBtn.style.opacity = s.index > 0 ? "1" : "0.4";
+      prevBtn.disabled = s.index <= 0;
+      nextBtn.style.background = navBg;
+      nextBtn.style.color = navInk;
+      nextBtn.style.opacity = s.index < total - 1 ? "1" : "0.4";
+      nextBtn.disabled = s.index >= total - 1;
+    }
+
+    let mobileRadarOn = false;
+    function toggleMobileRadar() {
+      mobileRadarOn = !mobileRadarOn;
+      document.getElementById("radar-layer").classList.toggle("hidden", !mobileRadarOn);
+      const btn = document.getElementById("btn-radar-mobile");
+      btn.style.background = mobileRadarOn ? (isDark ? "#87cff9" : "#00506e") : (isDark ? "rgba(26,32,38,0.92)" : "rgba(255,255,255,0.92)");
+      btn.style.color = mobileRadarOn ? (isDark ? "#00344a" : "#ffffff") : (isDark ? "#e6ecf2" : "#1c1b1f");
+    }
+
+    function stepStop(delta) {
+      if (selectedStopIdx === null) return;
+      const next = selectedStopIdx + delta;
+      if (next >= 0 && next < currentStops.length) {
+        selectStop(next);
+      }
     }
 
     function renderTable() {

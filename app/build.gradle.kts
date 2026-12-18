@@ -14,8 +14,8 @@ android {
     applicationId = "de.osm.roadtripweather"
     minSdk = 26
     targetSdk = 37
-    versionCode = 3
-    versionName = "v.003"
+    versionCode = 4
+    versionName = "v.004"
   }
 
   buildTypes {
@@ -74,8 +74,8 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.okhttp)
 
-  // OpenStreetMap MapView (osmdroid)
-  implementation(libs.osmdroid.android)
+  // OpenFreeMap + MapLibre Vector MapView
+  implementation(libs.maplibre.android)
 
   // Unit & Instrumented Tests
   testImplementation(libs.junit)

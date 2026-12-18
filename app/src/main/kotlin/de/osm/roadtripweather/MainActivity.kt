@@ -55,17 +55,10 @@ fun RoadTripWeatherAppRoot(
             languageMode = uiState.languageMode,
             themeMode = uiState.themeMode,
             distanceUnitMode = uiState.distanceUnitMode,
-            roadTypes = uiState.roadTypes,
             strings = uiState.strings,
             onSelectLanguageMode = viewModel::setLanguageMode,
             onSelectThemeMode = viewModel::setThemeMode,
             onSelectDistanceUnitMode = viewModel::setDistanceUnitMode,
-            onRoadTypeNameChange = viewModel::updateRoadTypeName,
-            onRoadTypeAverageSpeedChange = viewModel::updateRoadTypeAverageSpeed,
-            onRoadTypeMinSpeedChange = viewModel::updateRoadTypeMinSpeed,
-            onAddRoadType = viewModel::addRoadType,
-            onRemoveRoadType = viewModel::removeRoadType,
-            onResetRoadTypes = viewModel::resetRoadTypes,
             onNavigateBack = viewModel::closeSettings,
           )
         }
