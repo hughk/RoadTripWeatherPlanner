@@ -6,6 +6,8 @@ import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.GeometryUtils
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PlanningStage
+import de.osm.roadtripweather.domain.ResolvedPlaceLabel
+import de.osm.roadtripweather.domain.RouteGeometry
 import de.osm.roadtripweather.domain.RouteWeatherStop
 import de.osm.roadtripweather.domain.RoutingMode
 import de.osm.roadtripweather.domain.TripWeatherPlan
@@ -20,10 +22,45 @@ import java.time.ZonedDateTime
  * 3. Sample N points evenly by Haversine distance & project arrival times
  * 4. Concurrently fetch batched Open-Meteo 16-day forecast AND resolve place/nearest-place names
  *    for every checkpoint so raw coordinates are never shown to the user.
+ *
+ * Caches the computed route + resolved checkpoint places so unchanged routes are not recalculated,
+ * and caches the weather forecast for 30 minutes before refreshing only the weather data.
  */
 class RoadTripPlannerRepository(
   private val apiClient: RoadTripApiClient = RoadTripApiClient(),
+  private val clockMs: () -> Long = System::currentTimeMillis,
 ) {
+
+  private data class RouteCacheKey(
+    val originKey: String,
+    val destinationKey: String,
+    val sampleCount: Int,
+    val routingMode: RoutingMode,
+    val language: AppLanguage,
+  )
+
+  private data class CachedRouteArtifacts(
+    val routeKey: RouteCacheKey,
+    val originPlace: GeocodedPlace,
+    val destinationPlace: GeocodedPlace,
+    val route: RouteGeometry,
+    val placeLabels: List<ResolvedPlaceLabel>,
+  )
+
+  private data class CachedTripPlan(
+    val routeKey: RouteCacheKey,
+    val departureEpochMinute: Long,
+    val plan: TripWeatherPlan,
+    val weatherFetchedAtEpochMs: Long,
+  )
+
+  private val cacheLock = Any()
+  private var cachedRoute: CachedRouteArtifacts? = null
+  private var cachedPlan: CachedTripPlan? = null
+
+  companion object {
+    const val WEATHER_CACHE_TTL_MS: Long = 30L * 60L * 1000L
+  }
 
   suspend fun searchSuggestions(
     query: String,
@@ -43,6 +80,13 @@ class RoadTripPlannerRepository(
     )
   }
 
+  private fun placeCacheKey(input: String, preResolved: GeocodedPlace?): String =
+    if (preResolved != null) {
+      "resolved:${preResolved.location.lat},${preResolved.location.lon}:${preResolved.displayName}"
+    } else {
+      "input:${input.trim().lowercase()}"
+    }
+
   suspend fun buildTripWeatherPlan(
     originInput: String,
     destinationInput: String,
@@ -55,6 +99,67 @@ class RoadTripPlannerRepository(
     language: AppLanguage = AppLanguage.DE,
     onStageChanged: (PlanningStage) -> Unit = {},
   ): TripWeatherPlan {
+    val normalizedSampleCount = sampleCount.coerceIn(2, 50)
+    val routeKey = RouteCacheKey(
+      originKey = placeCacheKey(originInput, preResolvedOrigin),
+      destinationKey = placeCacheKey(destinationInput, preResolvedDestination),
+      sampleCount = normalizedSampleCount,
+      routingMode = routingMode,
+      language = language,
+    )
+    val departureEpochMinute = departureTime.toEpochSecond() / 60L
+    val nowMs = clockMs()
+
+    val (planHit, routeHit) = synchronized(cacheLock) {
+      val currentPlan = cachedPlan
+      val fullHit = if (
+        currentPlan != null &&
+        currentPlan.routeKey == routeKey &&
+        currentPlan.departureEpochMinute == departureEpochMinute &&
+        (nowMs - currentPlan.weatherFetchedAtEpochMs) < WEATHER_CACHE_TTL_MS
+      ) {
+        currentPlan.plan
+      } else {
+        null
+      }
+      val rHit = cachedRoute?.takeIf { it.routeKey == routeKey }
+      fullHit to rHit
+    }
+
+    if (planHit != null) {
+      return planHit
+    }
+
+    if (routeHit != null) {
+      onStageChanged(PlanningStage.SAMPLING)
+      val sampledPoints = GeometryUtils.sampleRouteEvenly(
+        route = routeHit.route,
+        sampleCount = normalizedSampleCount,
+        departureTime = departureTime,
+      )
+
+      onStageChanged(PlanningStage.WEATHER)
+      val forecasts = apiClient.fetchBatchedWeather(sampledPoints, language)
+      val plan = assemblePlan(
+        originPlace = routeHit.originPlace,
+        destinationPlace = routeHit.destinationPlace,
+        departureTime = departureTime,
+        route = routeHit.route,
+        sampledPoints = sampledPoints,
+        placeLabels = routeHit.placeLabels,
+        forecasts = forecasts,
+      )
+      synchronized(cacheLock) {
+        cachedPlan = CachedTripPlan(
+          routeKey = routeKey,
+          departureEpochMinute = departureEpochMinute,
+          plan = plan,
+          weatherFetchedAtEpochMs = clockMs(),
+        )
+      }
+      return plan
+    }
+
     onStageChanged(PlanningStage.GEOCODING_ORIGIN)
     val originPlace = preResolvedOrigin ?: apiClient.geocode(originInput, language)
 
@@ -79,7 +184,7 @@ class RoadTripPlannerRepository(
     onStageChanged(PlanningStage.SAMPLING)
     val sampledPoints = GeometryUtils.sampleRouteEvenly(
       route = route,
-      sampleCount = sampleCount.coerceIn(2, 50),
+      sampleCount = normalizedSampleCount,
       departureTime = departureTime,
     )
 
@@ -101,6 +206,43 @@ class RoadTripPlannerRepository(
       placesDeferred.await() to weatherDeferred.await()
     }
 
+    val plan = assemblePlan(
+      originPlace = originPlace,
+      destinationPlace = destinationPlace,
+      departureTime = departureTime,
+      route = route,
+      sampledPoints = sampledPoints,
+      placeLabels = placeLabels,
+      forecasts = forecasts,
+    )
+
+    synchronized(cacheLock) {
+      cachedRoute = CachedRouteArtifacts(
+        routeKey = routeKey,
+        originPlace = originPlace,
+        destinationPlace = destinationPlace,
+        route = route,
+        placeLabels = placeLabels,
+      )
+      cachedPlan = CachedTripPlan(
+        routeKey = routeKey,
+        departureEpochMinute = departureEpochMinute,
+        plan = plan,
+        weatherFetchedAtEpochMs = clockMs(),
+      )
+    }
+    return plan
+  }
+
+  private fun assemblePlan(
+    originPlace: GeocodedPlace,
+    destinationPlace: GeocodedPlace,
+    departureTime: ZonedDateTime,
+    route: RouteGeometry,
+    sampledPoints: List<de.osm.roadtripweather.domain.SampledRoutePoint>,
+    placeLabels: List<ResolvedPlaceLabel>,
+    forecasts: List<de.osm.roadtripweather.domain.PointWeatherForecast>,
+  ): TripWeatherPlan {
     val stops = sampledPoints.indices.map { idx ->
       RouteWeatherStop(
         point = sampledPoints[idx],

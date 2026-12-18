@@ -14,8 +14,8 @@ android {
     applicationId = "de.osm.roadtripweather"
     minSdk = 26
     targetSdk = 37
-    versionCode = 5
-    versionName = "v.005"
+    versionCode = 6
+    versionName = "v.006"
   }
 
   buildTypes {

@@ -1,30 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+
+    <!-- Soft drop shadow under folded map -->
+    <path
+        android:fillColor="#2E000000"
+        android:pathData="M26,43 L43,40 L60,44 L78,41 L78,80 L60,83 L43,79 L26,82 Z" />
+
+    <!-- Folded 3-panel map base -->
+    <!-- Left panel -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M25,41 L42,38 L42,77 L25,80 Z" />
+    <!-- Center panel (slightly shaded for 3D fold) -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M42,38 L60,42 L60,81 L42,77 Z" />
+    <!-- Right panel -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M60,42 L77,39 L77,78 L60,81 Z" />
+
+    <!-- Subtle map terrain & river details clipped to map panels -->
+    <path
+        android:fillColor="#BBF7D0"
+        android:pathData="M25,66 L42,62 L42,77 L25,80 Z" />
+    <path
+        android:fillColor="#BAE6FD"
+        android:pathData="M42,46 Q52,48 60,54 L60,60 Q51,54 42,52 Z" />
+    <path
+        android:fillColor="#A7F3D0"
+        android:pathData="M60,64 L77,60 L77,78 L60,81 Z" />
+
+    <!-- Winding route: dark casing for high contrast -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31,71 C39,69 43,62 49,57 C55,52 61,51 67,55"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6.2" />
+
+    <!-- Route leg 1: Good weather (Emerald Green) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31,71 C39,69 43,62 49,57"
+        android:strokeColor="#2E7D32"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.8" />
+
+    <!-- Route leg 2: Caution / transition weather (Warm Amber) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M49,57 C55,52 61,51 67,55"
+        android:strokeColor="#F59E0B"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.8" />
+
+    <!-- Route Start dot -->
     <path
         android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:pathData="M31,71 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M31,71 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+
+    <!-- Destination Map Pin -->
+    <path
+        android:fillColor="#D32F2F"
+        android:pathData="M67,55 C67,55 61.5,48.8 61.5,44.8 A5.5,5.5 0 1,1 72.5,44.8 C72.5,48.8 67,55 67,55 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,44.6 m-2.0,0 a2.0,2.0 0 1,0 4.0,0 a2.0,2.0 0 1,0 -4.0,0" />
+
+    <!-- Weather Emblem (top-right): Golden Sun + Crisp Cloud -->
+    <!-- Sun -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M72,33 m-8.2,0 a8.2,8.2 0 1,0 16.4,0 a8.2,8.2 0 1,0 -16.4,0" />
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M72,33 m-5.6,0 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0" />
+
+    <!-- Cloud shadow -->
+    <path
+        android:fillColor="#26000000"
+        android:pathData="M53,45.5 L73,45.5 A5.5,5.5 0 0,0 73,34.8 A7.2,7.2 0 0,0 59.2,32.5 A5.8,5.8 0 0,0 53,45.5 Z" />
+
+    <!-- Fluffy Cloud -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,44.2 L73,44.2 A5.5,5.5 0 0,0 73,33.5 A7.2,7.2 0 0,0 59.2,31.2 A5.8,5.8 0 0,0 53,44.2 Z" />
 </vector>

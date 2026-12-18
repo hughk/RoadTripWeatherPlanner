@@ -82,6 +82,7 @@ fun RoadTripWeatherAppRoot(
         else -> {
           InputScreen(
             uiState = uiState,
+            isDarkTheme = isDarkTheme,
             onOpenSettings = viewModel::openSettings,
             onOriginChanged = viewModel::updateOrigin,
             onSelectOriginSuggestion = viewModel::selectOriginSuggestion,

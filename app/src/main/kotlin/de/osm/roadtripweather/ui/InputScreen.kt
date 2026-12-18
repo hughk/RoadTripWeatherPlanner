@@ -4,6 +4,8 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +13,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -53,12 +59,16 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -119,6 +129,7 @@ private val ADDRESS_PRESETS = listOf(
 @Composable
 fun InputScreen(
   uiState: RoadTripUiState,
+  isDarkTheme: Boolean,
   onOpenSettings: () -> Unit,
   onOriginChanged: (String) -> Unit,
   onSelectOriginSuggestion: (AddressSuggestion) -> Unit,
@@ -148,6 +159,15 @@ fun InputScreen(
   var showDateDialog by rememberSaveable { mutableStateOf(false) }
   var showTimeDialog by rememberSaveable { mutableStateOf(false) }
   var showApiKeyPlain by rememberSaveable { mutableStateOf(false) }
+  var activeSection by rememberSaveable { mutableIntStateOf(1) }
+
+  val routeAccent = if (isDarkTheme) Color(0xFF87CFF9) else Color(0xFF00506E)
+  val routeBg = if (isDarkTheme) Color(0xFF12222D) else Color(0xFFEDF6FA)
+  val timeAccent = if (isDarkTheme) Color(0xFFC3B5FF) else Color(0xFF4A3F7A)
+  val timeBg = if (isDarkTheme) Color(0xFF1D1A2E) else Color(0xFFF3F0FA)
+  val samplesAccent = if (isDarkTheme) Color(0xFF7AD9B6) else Color(0xFF1E6B52)
+  val samplesBg = if (isDarkTheme) Color(0xFF122620) else Color(0xFFECF7F3)
+  val neutralBorder = if (isDarkTheme) Color(0xFF2B3642) else Color(0xFFDCE4EC)
 
   val permissionLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -306,38 +326,38 @@ fun InputScreen(
         }
       }
 
-      // 1. Start & End Addresses Card
-      Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+      // 1. Start & End Addresses Tonal Card (Ocean Teal)
+      TonalSectionCard(
+        sectionNumber = 1,
+        accentColor = routeAccent,
+        containerColor = routeBg,
+        neutralBorder = neutralBorder,
+        isActive = activeSection == 1,
+        onClick = { activeSection = 1 },
       ) {
-        Column(
-          modifier = Modifier.padding(12.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+          SectionNumberTitle(
+            number = "1",
+            title = if (lang == AppLanguage.DE) "Route" else "Route",
+            accentColor = routeAccent,
+            isDarkTheme = isDarkTheme,
+          )
+          FilledTonalButton(
+            onClick = {
+              activeSection = 1
+              requestCurrentLocation()
+            },
+            enabled = !uiState.isLoading && !uiState.isLocatingOrigin,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+            modifier = Modifier.height(30.dp),
           ) {
-            Text(
-              text = strings.sectionRoute,
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.SemiBold,
-              modifier = Modifier.weight(1f),
-            )
-            TextButton(
-              onClick = { requestCurrentLocation() },
-              enabled = !uiState.isLoading && !uiState.isLocatingOrigin,
-              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-              modifier = Modifier.height(32.dp),
-            ) {
-              Text(strings.useCurrentLocationButton)
-            }
+            Text(strings.useCurrentLocationButton, style = MaterialTheme.typography.labelSmall)
           }
+        }
 
           if (uiState.isLocatingOrigin) {
             Row(
@@ -376,13 +396,18 @@ fun InputScreen(
               Column {
                 OutlinedTextField(
                   value = uiState.originInput,
-                  onValueChange = onOriginChanged,
+                  onValueChange = {
+                    activeSection = 1
+                    onOriginChanged(it)
+                  },
                   label = { Text(strings.originLabel) },
                   placeholder = { Text(strings.originPlaceholder) },
                   singleLine = true,
                   enabled = !uiState.isLoading,
                   keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                  modifier = Modifier.fillMaxWidth(),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { if (it.isFocused) activeSection = 1 },
                 )
                 AddressSuggestionList(
                   suggestions = uiState.originSuggestions,
@@ -395,13 +420,18 @@ fun InputScreen(
               Column {
                 OutlinedTextField(
                   value = uiState.destinationInput,
-                  onValueChange = onDestinationChanged,
+                  onValueChange = {
+                    activeSection = 1
+                    onDestinationChanged(it)
+                  },
                   label = { Text(strings.destinationLabel) },
                   placeholder = { Text(strings.destinationPlaceholder) },
                   singleLine = true,
                   enabled = !uiState.isLoading,
                   keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                  modifier = Modifier.fillMaxWidth(),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { if (it.isFocused) activeSection = 1 },
                 )
                 AddressSuggestionList(
                   suggestions = uiState.destinationSuggestions,
@@ -427,11 +457,6 @@ fun InputScreen(
             }
           }
 
-          Text(
-            text = strings.quickSelectLabel,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -440,168 +465,204 @@ fun InputScreen(
           ) {
             uiState.dynamicPresets.forEach { preset ->
               AssistChip(
-                onClick = { onApplyPreset(preset) },
+                onClick = {
+                  activeSection = 1
+                  onApplyPreset(preset)
+                },
                 enabled = !uiState.isLoading,
                 label = { Text(preset.label()) },
               )
             }
           }
+      }
+
+      // 2. Departure Date & Time Tonal Card (Indigo)
+      TonalSectionCard(
+        sectionNumber = 2,
+        accentColor = timeAccent,
+        containerColor = timeBg,
+        neutralBorder = neutralBorder,
+        isActive = activeSection == 2,
+        onClick = { activeSection = 2 },
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          SectionNumberTitle(
+            number = "2",
+            title = if (lang == AppLanguage.DE) "Abfahrt" else "Departure",
+            accentColor = timeAccent,
+            isDarkTheme = isDarkTheme,
+          )
+          FilledTonalButton(
+            onClick = {
+              activeSection = 2
+              onResetDepartureNow()
+            },
+            enabled = !uiState.isLoading,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            modifier = Modifier.height(30.dp),
+          ) {
+            Text(strings.nowButton, style = MaterialTheme.typography.labelSmall)
+          }
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          OutlinedButton(
+            onClick = {
+              activeSection = 2
+              showDateDialog = true
+            },
+            enabled = !uiState.isLoading,
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(
+              text = FormattingUtils.formatDate(uiState.departureDate, lang),
+              maxLines = 1,
+            )
+          }
+
+          OutlinedButton(
+            onClick = {
+              activeSection = 2
+              showTimeDialog = true
+            },
+            enabled = !uiState.isLoading,
+            modifier = Modifier.weight(0.75f),
+          ) {
+            Text(
+              text = "${FormattingUtils.formatTime(uiState.departureTime)}${strings.timeSuffix}",
+              maxLines = 1,
+            )
+          }
         }
       }
 
-      // 2. Departure Date & Time Card
-      Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+      // 3. Sampling & Routing Tonal Card (Forest)
+      TonalSectionCard(
+        sectionNumber = 3,
+        accentColor = samplesAccent,
+        containerColor = samplesBg,
+        neutralBorder = neutralBorder,
+        isActive = activeSection == 3,
+        onClick = { activeSection = 3 },
       ) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = strings.sectionDeparture,
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.SemiBold,
-            )
-            TextButton(
-              onClick = onResetDepartureNow,
-              enabled = !uiState.isLoading,
-            ) {
-              Text(strings.nowButton)
-            }
-          }
-
-          FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            OutlinedButton(
-              onClick = { showDateDialog = true },
-              enabled = !uiState.isLoading,
-            ) {
-              Text("${strings.dateButtonPrefix}${FormattingUtils.formatDate(uiState.departureDate, lang)}")
-            }
-
-            OutlinedButton(
-              onClick = { showTimeDialog = true },
-              enabled = !uiState.isLoading,
-            ) {
-              Text("${strings.timeButtonPrefix}${FormattingUtils.formatTime(uiState.departureTime)}${strings.timeSuffix}")
-            }
-          }
-
+          SectionNumberTitle(
+            number = "3",
+            title = if (lang == AppLanguage.DE) "Messpunkte" else "Checkpoints",
+            accentColor = samplesAccent,
+            isDarkTheme = isDarkTheme,
+          )
           Text(
-            text = strings.forecastHorizonHint,
+            text = "${uiState.sampleCount}",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = samplesAccent,
+          )
+        }
+
+        Slider(
+          value = uiState.sampleCount.toFloat(),
+          onValueChange = {
+            activeSection = 3
+            onSampleCountChanged(it.roundToInt())
+          },
+          valueRange = 5f..40f,
+          steps = 34,
+          enabled = !uiState.isLoading,
+        )
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = if (lang == AppLanguage.DE) "Routing" else "Routing",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-        }
-      }
-
-      // 3. Sampling & Optional Google Routing Card
-      Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-      ) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          Text(
-            text = strings.sectionSamplingAndRouting,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-          )
-
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            Text(
-              text = strings.sampleCountLabel,
-              style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-              text = "${uiState.sampleCount}",
-              style = MaterialTheme.typography.bodyMedium,
-              fontWeight = FontWeight.Bold,
-              color = MaterialTheme.colorScheme.primary,
-            )
-          }
-
-          Slider(
-            value = uiState.sampleCount.toFloat(),
-            onValueChange = { onSampleCountChanged(it.roundToInt()) },
-            valueRange = 5f..40f,
-            steps = 34,
-            enabled = !uiState.isLoading,
-          )
-
-          HorizontalDivider()
-
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = strings.googleRoutingTitle,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-              )
-              Text(
-                text = strings.googleRoutingSubtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-            Switch(
-              checked = uiState.useGoogleRouting,
-              onCheckedChange = onToggleGoogleRouting,
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilledTonalButton(
+              onClick = {
+                activeSection = 3
+                onToggleGoogleRouting(false)
+              },
               enabled = !uiState.isLoading,
-            )
-          }
-
-          AnimatedVisibility(visible = uiState.useGoogleRouting) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              OutlinedTextField(
-                value = uiState.googleApiKey,
-                onValueChange = onGoogleApiKeyChanged,
-                label = { Text(strings.googleApiKeyLabel) },
-                placeholder = { Text("AIza...") },
-                singleLine = true,
-                enabled = !uiState.isLoading,
-                visualTransformation = if (showApiKeyPlain) {
-                  VisualTransformation.None
-                } else {
-                  PasswordVisualTransformation()
-                },
-                trailingIcon = {
-                  TextButton(onClick = { showApiKeyPlain = !showApiKeyPlain }) {
-                    Text(if (showApiKeyPlain) strings.hideKey else strings.showKey)
-                  }
-                },
-                modifier = Modifier.fillMaxWidth(),
-              )
-              Text(
-                text = strings.googleKeyLocalHint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+              modifier = Modifier.height(32.dp),
+              colors = if (!uiState.useGoogleRouting) {
+                androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                  containerColor = samplesAccent,
+                  contentColor = if (isDarkTheme) Color(0xFF0A2018) else Color.White,
+                )
+              } else {
+                androidx.compose.material3.ButtonDefaults.filledTonalButtonColors()
+              },
+            ) {
+              Text("OSRM", style = MaterialTheme.typography.labelSmall)
             }
+            FilledTonalButton(
+              onClick = {
+                activeSection = 3
+                onToggleGoogleRouting(true)
+              },
+              enabled = !uiState.isLoading,
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+              modifier = Modifier.height(32.dp),
+              colors = if (uiState.useGoogleRouting) {
+                androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                  containerColor = samplesAccent,
+                  contentColor = if (isDarkTheme) Color(0xFF0A2018) else Color.White,
+                )
+              } else {
+                androidx.compose.material3.ButtonDefaults.filledTonalButtonColors()
+              },
+            ) {
+              Text("Google", style = MaterialTheme.typography.labelSmall)
+            }
+          }
+        }
+
+        AnimatedVisibility(visible = uiState.useGoogleRouting) {
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(
+              value = uiState.googleApiKey,
+              onValueChange = {
+                activeSection = 3
+                onGoogleApiKeyChanged(it)
+              },
+              label = { Text(strings.googleApiKeyLabel) },
+              placeholder = { Text("AIza...") },
+              singleLine = true,
+              enabled = !uiState.isLoading,
+              visualTransformation = if (showApiKeyPlain) {
+                VisualTransformation.None
+              } else {
+                PasswordVisualTransformation()
+              },
+              trailingIcon = {
+                TextButton(onClick = { showApiKeyPlain = !showApiKeyPlain }) {
+                  Text(if (showApiKeyPlain) strings.hideKey else strings.showKey)
+                }
+              },
+              modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+              text = strings.googleKeyLocalHint,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
           }
         }
       }
@@ -736,5 +797,80 @@ private fun AddressSuggestionList(
         }
       }
     }
+  }
+}
+
+@Composable
+private fun TonalSectionCard(
+  sectionNumber: Int,
+  accentColor: Color,
+  containerColor: Color,
+  neutralBorder: Color,
+  isActive: Boolean,
+  onClick: () -> Unit,
+  content: @Composable () -> Unit,
+) {
+  Surface(
+    shape = RoundedCornerShape(16.dp),
+    color = containerColor,
+    border = BorderStroke(
+      width = if (isActive) 1.6.dp else 1.dp,
+      color = if (isActive) accentColor else neutralBorder,
+    ),
+    shadowElevation = if (isActive) 3.dp else 0.dp,
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick),
+  ) {
+    Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+      Box(
+        modifier = Modifier
+          .width(if (isActive) 5.dp else 4.dp)
+          .fillMaxHeight()
+          .background(accentColor),
+      )
+      Column(
+        modifier = Modifier
+          .weight(1f)
+          .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        content()
+      }
+    }
+  }
+}
+
+@Composable
+private fun SectionNumberTitle(
+  number: String,
+  title: String,
+  accentColor: Color,
+  isDarkTheme: Boolean,
+) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(22.dp)
+        .clip(CircleShape)
+        .background(accentColor),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        text = number,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = if (isDarkTheme) Color(0xFF0A1218) else Color.White,
+      )
+    }
+    Text(
+      text = title,
+      style = MaterialTheme.typography.titleMedium,
+      fontWeight = FontWeight.Bold,
+      color = accentColor,
+    )
   }
 }

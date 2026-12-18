@@ -1,6 +1,7 @@
 package de.osm.roadtripweather
 
 import de.osm.roadtripweather.data.RoadTripApiClient
+import de.osm.roadtripweather.data.RoadTripPlannerRepository
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.DistanceUnitMode
@@ -12,6 +13,7 @@ import de.osm.roadtripweather.domain.PointWeatherForecast
 import de.osm.roadtripweather.domain.ResolvedPlaceLabel
 import de.osm.roadtripweather.domain.RouteGeometry
 import de.osm.roadtripweather.domain.RouteWeatherStop
+import de.osm.roadtripweather.domain.RoutingMode
 import de.osm.roadtripweather.domain.SampledRoutePoint
 import de.osm.roadtripweather.domain.Severity
 import de.osm.roadtripweather.domain.WeatherClassifier
@@ -286,5 +288,138 @@ class RoadTripPlannerTest {
     assertEquals(stops[1].point.location, segments[0].points.last())
     assertEquals(stops[1].point.location, segments[1].points.first())
     assertEquals(stops[2].point.location, segments[1].points.last())
+  }
+
+  @Test
+  fun repository_cachesRouteAndRefreshesWeatherOnlyAfterThirtyMinutes() = runTest {
+    val server = MockWebServer()
+    var routeCalls = 0
+    var reverseCalls = 0
+    var weatherCalls = 0
+    server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+      override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+        val path = request.path.orEmpty()
+        return when {
+          path.contains("/route/v1/") -> {
+            routeCalls++
+            MockResponse().setResponseCode(200).setBody(
+              """
+              {
+                "code": "Ok",
+                "routes": [
+                  {
+                    "distance": 500000.0,
+                    "duration": 18000.0,
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [[2.3522, 48.8566], [4.3517, 50.8503], [4.9041, 52.3676]]
+                    }
+                  }
+                ]
+              }
+              """.trimIndent()
+            )
+          }
+          path.contains("/reverse") -> {
+            reverseCalls++
+            MockResponse().setResponseCode(200).setBody(
+              """
+              {
+                "features": [
+                  {
+                    "geometry": { "coordinates": [4.3517, 50.8503] },
+                    "properties": { "city": "Brussels", "countrycode": "BE" }
+                  }
+                ]
+              }
+              """.trimIndent()
+            )
+          }
+          path.contains("/v1/forecast") -> {
+            weatherCalls++
+            val temp = if (weatherCalls == 1) 5.0 else 9.0
+            MockResponse().setResponseCode(200).setBody(
+              """
+              [
+                {"hourly":{"time":["2026-12-07T09:00","2026-12-07T10:00"],"temperature_2m":[$temp,$temp],"precipitation":[0.0,0.0],"wind_speed_10m":[10.0,10.0],"weather_code":[0,0]}},
+                {"hourly":{"time":["2026-12-07T12:00","2026-12-07T13:00"],"temperature_2m":[$temp,$temp],"precipitation":[0.0,0.0],"wind_speed_10m":[10.0,10.0],"weather_code":[1,1]}},
+                {"hourly":{"time":["2026-12-07T14:00","2026-12-07T15:00"],"temperature_2m":[$temp,$temp],"precipitation":[0.0,0.0],"wind_speed_10m":[10.0,10.0],"weather_code":[2,2]}}
+              ]
+              """.trimIndent()
+            )
+          }
+          else -> MockResponse().setResponseCode(404)
+        }
+      }
+    }
+    server.start()
+    try {
+      val baseUrl = server.url("").toString().trimEnd('/')
+      val client = RoadTripApiClient(
+        nominatimBaseUrl = baseUrl,
+        photonBaseUrl = baseUrl,
+        openMeteoGeocodingBaseUrl = baseUrl,
+        osrmBaseUrl = baseUrl,
+        openMeteoForecastBaseUrl = baseUrl,
+        nominatimMinIntervalMs = 0L,
+      )
+      var nowMs = 1_000_000L
+      val repo = RoadTripPlannerRepository(apiClient = client, clockMs = { nowMs })
+      val origin = GeocodedPlace("Paris", "Paris", LatLon(48.8566, 2.3522), "OSM")
+      val dest = GeocodedPlace("Amsterdam", "Amsterdam", LatLon(52.3676, 4.9041), "OSM")
+      val t0 = ZonedDateTime.of(2026, 12, 7, 10, 20, 0, 0, berlinZone)
+
+      // 1. Initial call computes route, resolves places, and fetches weather
+      val plan1 = repo.buildTripWeatherPlan(
+        originInput = "Paris",
+        destinationInput = "Amsterdam",
+        preResolvedOrigin = origin,
+        preResolvedDestination = dest,
+        departureTime = t0,
+        sampleCount = 3,
+        routingMode = RoutingMode.OSRM,
+        language = AppLanguage.EN,
+      )
+      assertEquals(1, routeCalls)
+      assertEquals(1, reverseCalls)
+      assertEquals(1, weatherCalls)
+      assertEquals(5.0, plan1.stops.first().weather.temperatureC!!, 0.01)
+
+      // 2. Within 30 minutes (10 min later): full cache hit, zero HTTP calls
+      nowMs += 10L * 60L * 1000L
+      val plan2 = repo.buildTripWeatherPlan(
+        originInput = "Paris",
+        destinationInput = "Amsterdam",
+        preResolvedOrigin = origin,
+        preResolvedDestination = dest,
+        departureTime = t0,
+        sampleCount = 3,
+        routingMode = RoutingMode.OSRM,
+        language = AppLanguage.EN,
+      )
+      assertEquals(1, routeCalls)
+      assertEquals(1, reverseCalls)
+      assertEquals(1, weatherCalls)
+      assertEquals(5.0, plan2.stops.first().weather.temperatureC!!, 0.01)
+
+      // 3. After > 30 minutes (31 min after initial): route & places cached, only weather refreshed
+      nowMs += 21L * 60L * 1000L
+      val plan3 = repo.buildTripWeatherPlan(
+        originInput = "Paris",
+        destinationInput = "Amsterdam",
+        preResolvedOrigin = origin,
+        preResolvedDestination = dest,
+        departureTime = t0,
+        sampleCount = 3,
+        routingMode = RoutingMode.OSRM,
+        language = AppLanguage.EN,
+      )
+      assertEquals(1, routeCalls)
+      assertEquals(1, reverseCalls)
+      assertEquals(2, weatherCalls)
+      assertEquals(9.0, plan3.stops.first().weather.temperatureC!!, 0.01)
+    } finally {
+      server.shutdown()
+    }
   }
 }

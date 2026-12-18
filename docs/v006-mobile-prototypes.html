@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Road Trip Weather Planner v.006 — Mobile UI Design Prototypes</title>
+  <style>
+    :root {
+      --page-bg: #EEF2F6;
+      --page-ink: #141C22;
+      --page-muted: #586672;
+      --phone-frame: #181C22;
+      --screen-bg: #F5F7FA;
+      --card-bg: #FFFFFF;
+      --card-alt: #F0F4F8;
+      --border: #DCE4EC;
+      --ink: #141C22;
+      --muted: #5D6C79;
+      --primary: #00506E;
+      --on-primary: #FFFFFF;
+      --primary-soft: #D6ECF7;
+      --on-primary-soft: #00354A;
+      --accent-route: #00506E;
+      --accent-route-bg: #EDF6FA;
+      --accent-time: #4A3F7A;
+      --accent-time-bg: #F3F0FA;
+      --accent-samples: #1E6B52;
+      --accent-samples-bg: #ECF7F3;
+    }
+
+    body.dark {
+      --page-bg: #0A0E12;
+      --page-ink: #E7EEF4;
+      --page-muted: #95A4B3;
+      --phone-frame: #050709;
+      --screen-bg: #0F1418;
+      --card-bg: #171E25;
+      --card-alt: #1E2730;
+      --border: #2B3642;
+      --ink: #E7EEF4;
+      --muted: #96A5B4;
+      --primary: #87CFF9;
+      --on-primary: #00344A;
+      --primary-soft: #10384B;
+      --on-primary-soft: #C8E9FC;
+      --accent-route: #87CFF9;
+      --accent-route-bg: #12222D;
+      --accent-time: #C3B5FF;
+      --accent-time-bg: #1D1A2E;
+      --accent-samples: #7AD9B6;
+      --accent-samples-bg: #122620;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Inter, sans-serif;
+      background: var(--page-bg);
+      color: var(--page-ink);
+    }
+
+    .header-bar {
+      max-width: 1320px;
+      margin: 0 auto 20px auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header-title { font-size: 16px; font-weight: 700; }
+    .header-sub { font-size: 12.5px; color: var(--page-muted); margin-top: 2px; }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .grid {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 24px;
+      justify-items: center;
+    }
+
+    .option-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 390px;
+    }
+    .option-meta {
+      text-align: center;
+      padding: 0 8px;
+    }
+    .option-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .option-title { font-size: 15px; font-weight: 700; }
+    .option-desc { font-size: 12px; color: var(--page-muted); line-height: 1.4; }
+
+    /* Phone Shell */
+    .phone {
+      width: 100%;
+      max-width: 378px;
+      height: 760px;
+      background: var(--phone-frame);
+      border-radius: 38px;
+      padding: 10px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+      border: 2px solid var(--border);
+    }
+    .screen {
+      width: 100%;
+      height: 100%;
+      background: var(--screen-bg);
+      border-radius: 29px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+    }
+
+    .topbar {
+      padding: 14px 16px 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--screen-bg);
+      flex-shrink: 0;
+    }
+    .app-name { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+    .app-ver { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .gear {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--card-alt); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 15px;
+    }
+
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 14px 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bottom-cta {
+      padding: 10px 14px 14px 14px;
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .cta-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Shared input primitives */
+    .field-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .field-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .field-val { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .swap-tall {
+      width: 42px;
+      height: 86px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .chips-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      border-color: var(--primary);
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-pill {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-control {
+      display: inline-flex;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .seg-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .seg-item.active {
+      background: var(--card-bg);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* ================= OPTION A: COLOR-CODED TONAL BANDS ================= */
+    .band-card {
+      border-radius: 16px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .band-route { background: var(--accent-route-bg); border-left: 4px solid var(--accent-route); }
+    .band-time { background: var(--accent-time-bg); border-left: 4px solid var(--accent-time); }
+    .band-samples { background: var(--accent-samples-bg); border-left: 4px solid var(--accent-samples); }
+
+    .band-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .band-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    .num-dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      color: #fff; font-size: 11px; font-weight: 800;
+      display: grid; place-items: center;
+    }
+
+    /* ================= OPTION B: TIMELINE STEPPER RAIL ================= */
+    .rail-step {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .rail-col {
+      width: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .rail-node {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: 12px; font-weight: 800;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .rail-line {
+      width: 2px;
+      flex: 1;
+      background: var(--border);
+      margin: 4px 0;
+    }
+    .rail-content {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rail-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 24px;
+    }
+    .rail-title { font-size: 14px; font-weight: 800; }
+
+    /* ================= OPTION C: HERO ROUTE + COMPACT PILL CARDS ================= */
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .compact-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .icon-badge {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 16px;
+      flex-shrink: 0;
+    }
+    .stepper-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px 6px;
+    }
+    .step-btn {
+      width: 26px; height: 26px; border-radius: 7px;
+      border: none; background: var(--card-bg); color: var(--ink);
+      font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <div>
+      <div class="header-title">Road Trip Weather Planner v.006 — Mobile UI Redesign Prototypes</div>
+      <div class="header-sub">
+        Three cleaner, less-busy layouts with stronger visual separation between <strong>1. Start &amp; End</strong>, <strong>2. Departure</strong>, and <strong>3. Route Samples</strong>.
+      </div>
+    </div>
+    <button class="theme-btn" onclick="document.body.classList.toggle('dark')">🌓 Toggle Light / Dark</button>
+  </div>
+
+  <div class="grid">
+
+    <!-- ==================== OPTION A ==================== -->
+    <div class="option-col">
+      <div class="option-meta">
+        <span class="option-badge">Option A</span>
+        <div class="option-title">Tonal Color-Coded Bands</div>
+        <div class="option-desc">Soft tinted sections with colored left accent bars &amp; numbered badges. Removes helper clutter so all 3 blocks read distinctly.</div>
+      </div>
+
+      <div class="phone">
+        <div class="screen">
+          <div class="topbar">
+            <div>
+              <div class="app-name">Road Trip Weather</div>
+              <div class="app-ver">Europe OSM • v.006</div>
+            </div>
+            <div class="gear">⚙️</div>
+          </div>
+
+          <div class="scroll-body" style="gap: 14px;">
+            <!-- 1. ROUTE -->
+            <div class="band-card band-route">
+              <div class="band-head">
+                <div class="band-label" style="color:var(--accent-route);">
+                  <span class="num-dot" style="background:var(--accent-route);">1</span>
+                  <span>Route</span>
+                </div>
+                <button class="mini-pill" onclick="resetOrigin()">📍 Current</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
+                  <div class="field-box">
+                    <span class="field-lbl">From</span>
+                    <span class="field-val" id="a-from">City Hall Plaza 4, Paris</span>
+                  </div>
+                  <div class="field-box">
+                    <span class="field-lbl">To</span>
+                    <span class="field-val" id="a-to">Marienplatz, München</span>
+                  </div>
+                </div>
+                <button class="swap-tall" onclick="swapAll()">⇅</button>
+              </div>
+              <div class="chips-row">
+                <button class="chip active">Paris → Reims</button>
+                <button class="chip">Paris → Brussels</button>
+                <button class="chip">Paris → Lyon</button>
+                <button class="chip">Paris → Amsterdam</button>
+              </div>
+            </div>
+
+            <!-- 2. DEPARTURE -->
+            <div class="band-card band-time">
+              <div class="band-head">
+                <div class="band-label" style="color:var(--accent-time);">
+                  <span class="num-dot" style="background:var(--accent-time);">2</span>
+                  <span>Departure</span>
+                </div>
+                <button class="mini-pill">Now</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="pill-btn">📅 Fri, 18.12</div>
+                <div class="pill-btn">🕒 12:25</div>
+              </div>
+            </div>
+
+            <!-- 3. ROUTE SAMPLES -->
+            <div class="band-card band-samples">
+              <div class="band-head">
+                <div class="band-label" style="color:var(--accent-samples);">
+                  <span class="num-dot" style="background:var(--accent-samples);">3</span>
+                  <span>Checkpoints</span>
+                </div>
+                <span style="font-size:14px;font-weight:800;color:var(--accent-samples);" id="a-samples">12</span>
+              </div>
+              <input type="range" min="5" max="40" value="12" oninput="syncSamples(this.value)" />
+              <div class="band-head">
+                <span style="font-size:12px;color:var(--muted);font-weight:600;">Routing</span>
+                <div class="seg-control">
+                  <button class="seg-item active">OSRM</button>
+                  <button class="seg-item">Google</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-cta">
+            <button class="cta-btn">Plan Route &amp; Weather</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OPTION B ==================== -->
+    <div class="option-col">
+      <div class="option-meta">
+        <span class="option-badge">Option B</span>
+        <div class="option-title">Timeline Stepper Rail</div>
+        <div class="option-desc">Connected 1 → 2 → 3 vertical spine on the left with airy, flat controls on the right. Maximum breathing room, zero heavy boxes.</div>
+      </div>
+
+      <div class="phone">
+        <div class="screen">
+          <div class="topbar">
+            <div>
+              <div class="app-name">Road Trip Weather</div>
+              <div class="app-ver">Europe OSM • v.006</div>
+            </div>
+            <div class="gear">⚙️</div>
+          </div>
+
+          <div class="scroll-body" style="padding-top:10px;">
+            <!-- STEP 1 -->
+            <div class="rail-step">
+              <div class="rail-col">
+                <div class="rail-node">1</div>
+                <div class="rail-line"></div>
+              </div>
+              <div class="rail-content">
+                <div class="rail-title-row">
+                  <span class="rail-title">Start &amp; End</span>
+                  <button class="mini-pill" onclick="resetOrigin()">📍 Current</button>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
+                    <div class="field-box">
+                      <span class="field-lbl">Start</span>
+                      <span class="field-val" id="b-from">City Hall Plaza 4, Paris</span>
+                    </div>
+                    <div class="field-box">
+                      <span class="field-lbl">Destination</span>
+                      <span class="field-val" id="b-to">Marienplatz, München</span>
+                    </div>
+                  </div>
+                  <button class="swap-tall" onclick="swapAll()">⇅</button>
+                </div>
+                <div class="chips-row">
+                  <button class="chip active">Paris → Reims</button>
+                  <button class="chip">Paris → Brussels</button>
+                  <button class="chip">Paris → Lyon</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2 -->
+            <div class="rail-step">
+              <div class="rail-col">
+                <div class="rail-node">2</div>
+                <div class="rail-line"></div>
+              </div>
+              <div class="rail-content">
+                <div class="rail-title-row">
+                  <span class="rail-title">Departure Time</span>
+                  <button class="mini-pill">Now</button>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div class="pill-btn">📅 Fri, 18.12</div>
+                  <div class="pill-btn">🕒 12:25</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 3 -->
+            <div class="rail-step">
+              <div class="rail-col">
+                <div class="rail-node">3</div>
+              </div>
+              <div class="rail-content" style="padding-bottom:6px;">
+                <div class="rail-title-row">
+                  <span class="rail-title">Route Samples</span>
+                  <span style="font-size:14px;font-weight:800;color:var(--primary);" id="b-samples">12 pts</span>
+                </div>
+                <input type="range" min="5" max="40" value="12" oninput="syncSamples(this.value)" />
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span style="font-size:12px;color:var(--muted);font-weight:600;">Engine</span>
+                  <div class="seg-control">
+                    <button class="seg-item active">OSRM</button>
+                    <button class="seg-item">Google</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-cta">
+            <button class="cta-btn">Plan Route &amp; Weather</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OPTION C ==================== -->
+    <div class="option-col">
+      <div class="option-meta">
+        <span class="option-badge">Option C</span>
+        <div class="option-title">Hero Route + Compact Pill Cards</div>
+        <div class="option-desc">Large elevated hero card for the route, paired with crisp single-row icon cards for Departure and Route Samples.</div>
+      </div>
+
+      <div class="phone">
+        <div class="screen">
+          <div class="topbar">
+            <div>
+              <div class="app-name">Road Trip Weather</div>
+              <div class="app-ver">Europe OSM • v.006</div>
+            </div>
+            <div class="gear">⚙️</div>
+          </div>
+
+          <div class="scroll-body" style="gap: 14px;">
+            <!-- HERO ROUTE CARD -->
+            <div class="hero-card">
+              <div class="band-head">
+                <span style="font-size:14px;font-weight:800;">Where are you driving?</span>
+                <button class="mini-pill" onclick="resetOrigin()">📍 GPS</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
+                  <div class="field-box" style="background:var(--card-alt);">
+                    <span class="field-lbl">From</span>
+                    <span class="field-val" id="c-from">City Hall Plaza 4, Paris</span>
+                  </div>
+                  <div class="field-box" style="background:var(--card-alt);">
+                    <span class="field-lbl">To</span>
+                    <span class="field-val" id="c-to">Marienplatz, München</span>
+                  </div>
+                </div>
+                <button class="swap-tall" onclick="swapAll()">⇅</button>
+              </div>
+              <div class="chips-row">
+                <button class="chip active">Paris → Reims</button>
+                <button class="chip">Paris → Brussels</button>
+                <button class="chip">Paris → Lyon</button>
+              </div>
+            </div>
+
+            <!-- COMPACT DEPARTURE CARD -->
+            <div class="compact-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="icon-badge" style="background:var(--accent-time-bg);color:var(--accent-time);">🕒</div>
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--muted);">DEPARTURE</div>
+                    <div style="font-size:14px;font-weight:700;">Fri, 18.12 • 12:25</div>
+                  </div>
+                </div>
+                <button class="mini-pill">Now</button>
+              </div>
+            </div>
+
+            <!-- COMPACT SAMPLES CARD -->
+            <div class="compact-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="icon-badge" style="background:var(--accent-samples-bg);color:var(--accent-samples);">📍</div>
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--muted);">ROUTE SAMPLES</div>
+                    <div style="font-size:14px;font-weight:700;" id="c-samples">12 checkpoints</div>
+                  </div>
+                </div>
+                <div class="stepper-box">
+                  <button class="step-btn" onclick="stepSamples(-2)">−</button>
+                  <button class="step-btn" onclick="stepSamples(2)">+</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:12px;color:var(--muted);font-weight:600;">Routing Engine</span>
+                <div class="seg-control">
+                  <button class="seg-item active">OSRM</button>
+                  <button class="seg-item">Google</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-cta">
+            <button class="cta-btn">Plan Route &amp; Weather</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let samples = 12;
+    let swapped = false;
+
+    function swapAll() {
+      swapped = !swapped;
+      const fromTxt = swapped ? "Marienplatz, München" : "City Hall Plaza 4, Paris";
+      const toTxt = swapped ? "City Hall Plaza 4, Paris" : "Marienplatz, München";
+      ["a", "b", "c"].forEach(k => {
+        document.getElementById(`${k}-from`).textContent = fromTxt;
+        document.getElementById(`${k}-to`).textContent = toTxt;
+      });
+    }
+
+    function resetOrigin() {
+      swapped = false;
+      ["a", "b", "c"].forEach(k => {
+        document.getElementById(`${k}-from`).textContent = "City Hall Plaza 4, Paris";
+        document.getElementById(`${k}-to`).textContent = "Marienplatz, München";
+      });
+    }
+
+    function syncSamples(val) {
+      samples = Math.max(5, Math.min(40, Number(val)));
+      document.getElementById("a-samples").textContent = samples;
+      document.getElementById("b-samples").textContent = `${samples} pts`;
+      document.getElementById("c-samples").textContent = `${samples} checkpoints`;
+      document.querySelectorAll('input[type="range"]').forEach(el => { el.value = samples; });
+    }
+
+    function stepSamples(delta) {
+      syncSamples(samples + delta);
+    }
+  </script>
+</body>
+</html>

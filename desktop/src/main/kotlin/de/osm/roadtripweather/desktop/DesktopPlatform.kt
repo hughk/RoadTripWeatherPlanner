@@ -80,7 +80,7 @@ object DesktopLocationProvider {
 }
 
 object DesktopAppInfo {
-  const val APP_VERSION = "v.004"
+  const val APP_VERSION = "v.006"
   const val USER_AGENT =
     "RoadTripWeatherPlanner/$APP_VERSION (de.osm.roadtripweather.desktop; Desktop OSM Weather Route Planner)"
 
