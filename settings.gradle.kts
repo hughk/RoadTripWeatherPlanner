@@ -33,3 +33,4 @@ plugins {
 rootProject.name = "Road Trip Weather Planner"
 
 include(":app")
+include(":desktop")

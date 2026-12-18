@@ -1,6 +1,5 @@
 package de.osm.roadtripweather.data
 
-import de.osm.roadtripweather.RoadTripWeatherApp
 import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
@@ -836,7 +835,7 @@ class RoadTripApiClient(
   private fun executeGet(url: String): String {
     val request = Request.Builder()
       .url(url)
-      .header("User-Agent", RoadTripWeatherApp.USER_AGENT)
+      .header("User-Agent", "RoadTripWeatherPlanner/v.004 (de.osm.roadtripweather; OSM Weather Route Planner)")
       .header("Accept", "application/json")
       .get()
       .build()
