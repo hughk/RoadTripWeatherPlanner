@@ -20,6 +20,7 @@ kotlin {
         srcDir("../app/src/main/kotlin")
         exclude("de/osm/roadtripweather/MainActivity.kt")
         exclude("de/osm/roadtripweather/RoadTripWeatherApp.kt")
+        exclude("de/osm/roadtripweather/car/**")
         exclude("de/osm/roadtripweather/data/DeviceLocationProvider.kt")
         exclude("de/osm/roadtripweather/ui/InputScreen.kt")
         exclude("de/osm/roadtripweather/ui/OsmRouteMapView.kt")

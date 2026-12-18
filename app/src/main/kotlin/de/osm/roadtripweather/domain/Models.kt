@@ -58,6 +58,13 @@ enum class DistanceUnit {
   MILES,
 }
 
+/** User-selectable minimum text size scale on the phone UI. */
+enum class FontSizeMode(val scale: Float) {
+  NORMAL(1.0f),
+  LARGE(1.12f),
+  EXTRA_LARGE(1.24f),
+}
+
 /** User-selectable distance unit preference: follow system locale/region, force km, or force miles. */
 enum class DistanceUnitMode {
   SYSTEM,

@@ -1,0 +1,37 @@
+Road Trip Weather Planner
+Copyright 2026 Hugh Kennedy
+
+This product includes software developed by Hugh Kennedy and uses the following
+third-party open-source libraries and data services:
+
+--------------------------------------------------------------------------------
+Third-Party Open-Source Libraries
+--------------------------------------------------------------------------------
+- AndroidX (Core, Activity, Lifecycle, Jetpack Compose, Car App Library)
+  Copyright The Android Open Source Project — Apache License 2.0
+- Kotlin, kotlinx.coroutines, kotlinx.serialization
+  Copyright JetBrains s.r.o. and Kotlin Programming Language contributors — Apache License 2.0
+- Compose Multiplatform Desktop & Skiko
+  Copyright JetBrains s.r.o. — Apache License 2.0
+- OkHttp & OkHttp MockWebServer
+  Copyright Square, Inc. — Apache License 2.0
+- MapLibre Native for Android (org.maplibre.gl:android-sdk)
+  Copyright MapLibre contributors — BSD 2-Clause License
+- MapLibre GL JS (docs/desktop-ui-mockup.html)
+  Copyright MapLibre contributors — BSD 3-Clause License
+- JUnit 4 (unit testing only)
+  Copyright JUnit contributors — Eclipse Public License 1.0
+
+--------------------------------------------------------------------------------
+Map & Weather Data Attributions
+--------------------------------------------------------------------------------
+- Map & Geocoding Data: © OpenStreetMap contributors (ODbL)
+  https://www.openstreetmap.org/copyright
+- Vector Basemap Style: © OpenFreeMap (Positron)
+  https://openfreemap.org/
+- Routing: OSRM (Open Source Routing Machine)
+  http://project-osrm.org/
+- Weather Forecasts: Open-Meteo (CC BY 4.0 for non-commercial use)
+  https://open-meteo.com/
+- Precipitation Radar Overlay: RainViewer public weather maps API
+  https://www.rainviewer.com/

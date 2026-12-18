@@ -836,6 +836,17 @@ private fun DesktopSettingsDialog(
             }
           }
         }
+
+        HorizontalDivider()
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(strings.settingsAboutSection, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+          Text(
+            text = strings.settingsAboutText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
     }
   }

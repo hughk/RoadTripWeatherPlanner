@@ -78,6 +78,7 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun RoadTripWeatherPlannerTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
+  fontScale: Float = 1.12f,
   dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
 ) {
@@ -102,7 +103,7 @@ fun RoadTripWeatherPlannerTheme(
 
   MaterialTheme(
     colorScheme = colorScheme,
-    typography = Typography,
+    typography = appTypography(fontScale),
     content = content,
   )
 }

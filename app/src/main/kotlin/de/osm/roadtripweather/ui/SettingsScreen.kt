@@ -39,6 +39,7 @@ import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
 import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.DistanceUnitMode
+import de.osm.roadtripweather.domain.FontSizeMode
 import de.osm.roadtripweather.domain.LanguageMode
 import de.osm.roadtripweather.domain.ThemeMode
 
@@ -125,10 +126,12 @@ fun SettingsScreen(
   languageMode: LanguageMode,
   themeMode: ThemeMode,
   distanceUnitMode: DistanceUnitMode,
+  fontSizeMode: FontSizeMode,
   strings: AppStrings,
   onSelectLanguageMode: (LanguageMode) -> Unit,
   onSelectThemeMode: (ThemeMode) -> Unit,
   onSelectDistanceUnitMode: (DistanceUnitMode) -> Unit,
+  onSelectFontSizeMode: (FontSizeMode) -> Unit,
   onNavigateBack: () -> Unit,
 ) {
   BackHandler(onBack = onNavigateBack)
@@ -292,6 +295,47 @@ fun SettingsScreen(
             label = strings.distMilesLabel,
             selected = distanceUnitMode == DistanceUnitMode.MILES,
             onClick = { onSelectDistanceUnitMode(DistanceUnitMode.MILES) },
+          )
+        }
+      }
+
+      // Text Size Section
+      Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+          containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+      ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+          Text(
+            text = strings.settingsFontSizeSection,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+          )
+          Text(
+            text = strings.settingsFontSizeSubtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+          )
+
+          ThemeOptionRow(
+            label = strings.fontSizeNormalLabel,
+            selected = fontSizeMode == FontSizeMode.NORMAL,
+            onClick = { onSelectFontSizeMode(FontSizeMode.NORMAL) },
+          )
+          HorizontalDivider()
+          ThemeOptionRow(
+            label = strings.fontSizeLargeLabel,
+            selected = fontSizeMode == FontSizeMode.LARGE,
+            onClick = { onSelectFontSizeMode(FontSizeMode.LARGE) },
+          )
+          HorizontalDivider()
+          ThemeOptionRow(
+            label = strings.fontSizeExtraLargeLabel,
+            selected = fontSizeMode == FontSizeMode.EXTRA_LARGE,
+            onClick = { onSelectFontSizeMode(FontSizeMode.EXTRA_LARGE) },
           )
         }
       }

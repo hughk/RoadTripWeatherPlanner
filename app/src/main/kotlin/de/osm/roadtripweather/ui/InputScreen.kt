@@ -7,15 +7,18 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import de.osm.roadtripweather.data.DeviceLocationProvider
 import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
+import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
 import de.osm.roadtripweather.domain.LatLon
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -126,7 +130,7 @@ fun InputScreen(
   onMarkInitialLocationAttempted: () -> Unit,
   onCurrentLocationResolved: (LatLon?) -> Unit,
   onSwapLocations: () -> Unit,
-  onApplyPreset: (String, String) -> Unit,
+  onApplyPreset: (EuropeanPlacesCatalog.DynamicCityPreset) -> Unit,
   onDateSelected: (LocalDate) -> Unit,
   onTimeSelected: (LocalTime) -> Unit,
   onResetDepartureNow: () -> Unit,
@@ -218,15 +222,56 @@ fun InputScreen(
         ),
       )
     },
+    bottomBar = {
+      Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+          Button(
+            onClick = onPlanTrip,
+            enabled = !uiState.isLoading,
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(50.dp),
+          ) {
+            if (uiState.isLoading) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.onPrimary,
+              )
+              Spacer(modifier = Modifier.width(10.dp))
+              Text(
+                text = uiState.planningStage?.message(lang) ?: strings.calculatingFallback,
+                style = MaterialTheme.typography.titleSmall,
+              )
+            } else {
+              Text(
+                text = strings.calculateButton,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+              )
+            }
+          }
+        }
+      }
+    },
   ) { innerPadding ->
     Column(
       modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding)
-        .imePadding()
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+        .padding(horizontal = 14.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       // Error Banner
       AnimatedVisibility(visible = uiState.errorMessage != null) {
@@ -270,8 +315,8 @@ fun InputScreen(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
       ) {
         Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.padding(12.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -287,14 +332,10 @@ fun InputScreen(
             TextButton(
               onClick = { requestCurrentLocation() },
               enabled = !uiState.isLoading && !uiState.isLocatingOrigin,
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+              modifier = Modifier.height(32.dp),
             ) {
               Text(strings.useCurrentLocationButton)
-            }
-            TextButton(
-              onClick = onSwapLocations,
-              enabled = !uiState.isLoading,
-            ) {
-              Text(strings.swapButton)
             }
           }
 
@@ -321,42 +362,69 @@ fun InputScreen(
             )
           }
 
-          // Start Address Field + Live OSM Suggestions
-          Column {
-            OutlinedTextField(
-              value = uiState.originInput,
-              onValueChange = onOriginChanged,
-              label = { Text(strings.originLabel) },
-              placeholder = { Text(strings.originPlaceholder) },
-              singleLine = true,
-              enabled = !uiState.isLoading,
-              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-              modifier = Modifier.fillMaxWidth(),
-            )
-            AddressSuggestionList(
-              suggestions = uiState.originSuggestions,
-              onSelect = onSelectOriginSuggestion,
-              onDismiss = onClearOriginSuggestions,
-            )
-          }
+          // Origin & Destination Fields with Swap Button on the right side
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Column(
+              modifier = Modifier.weight(1f),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              // Start Address Field + Live OSM Suggestions
+              Column {
+                OutlinedTextField(
+                  value = uiState.originInput,
+                  onValueChange = onOriginChanged,
+                  label = { Text(strings.originLabel) },
+                  placeholder = { Text(strings.originPlaceholder) },
+                  singleLine = true,
+                  enabled = !uiState.isLoading,
+                  keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                  modifier = Modifier.fillMaxWidth(),
+                )
+                AddressSuggestionList(
+                  suggestions = uiState.originSuggestions,
+                  onSelect = onSelectOriginSuggestion,
+                  onDismiss = onClearOriginSuggestions,
+                )
+              }
 
-          // Destination Address Field + Live OSM Suggestions
-          Column {
-            OutlinedTextField(
-              value = uiState.destinationInput,
-              onValueChange = onDestinationChanged,
-              label = { Text(strings.destinationLabel) },
-              placeholder = { Text(strings.destinationPlaceholder) },
-              singleLine = true,
+              // Destination Address Field + Live OSM Suggestions
+              Column {
+                OutlinedTextField(
+                  value = uiState.destinationInput,
+                  onValueChange = onDestinationChanged,
+                  label = { Text(strings.destinationLabel) },
+                  placeholder = { Text(strings.destinationPlaceholder) },
+                  singleLine = true,
+                  enabled = !uiState.isLoading,
+                  keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                  modifier = Modifier.fillMaxWidth(),
+                )
+                AddressSuggestionList(
+                  suggestions = uiState.destinationSuggestions,
+                  onSelect = onSelectDestinationSuggestion,
+                  onDismiss = onClearDestinationSuggestions,
+                )
+              }
+            }
+
+            FilledTonalButton(
+              onClick = onSwapLocations,
               enabled = !uiState.isLoading,
-              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-              modifier = Modifier.fillMaxWidth(),
-            )
-            AddressSuggestionList(
-              suggestions = uiState.destinationSuggestions,
-              onSelect = onSelectDestinationSuggestion,
-              onDismiss = onClearDestinationSuggestions,
-            )
+              contentPadding = PaddingValues(0.dp),
+              modifier = Modifier
+                .width(44.dp)
+                .height(48.dp),
+            ) {
+              Text(
+                text = "⇅",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+              )
+            }
           }
 
           Text(
@@ -370,11 +438,11 @@ fun InputScreen(
               .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            ADDRESS_PRESETS.forEach { preset ->
+            uiState.dynamicPresets.forEach { preset ->
               AssistChip(
-                onClick = { onApplyPreset(preset.originAddress, preset.destinationAddress) },
+                onClick = { onApplyPreset(preset) },
                 enabled = !uiState.isLoading,
-                label = { Text(preset.label(lang)) },
+                label = { Text(preset.label()) },
               )
             }
           }
@@ -535,34 +603,6 @@ fun InputScreen(
               )
             }
           }
-        }
-      }
-
-      // Submit Button & Live Progress Stage
-      Button(
-        onClick = onPlanTrip,
-        enabled = !uiState.isLoading,
-        modifier = Modifier
-          .fillMaxWidth()
-          .height(54.dp),
-      ) {
-        if (uiState.isLoading) {
-          CircularProgressIndicator(
-            modifier = Modifier.size(22.dp),
-            strokeWidth = 2.5.dp,
-            color = MaterialTheme.colorScheme.onPrimary,
-          )
-          Spacer(modifier = Modifier.width(12.dp))
-          Text(
-            text = uiState.planningStage?.message(lang) ?: strings.calculatingFallback,
-            style = MaterialTheme.typography.titleSmall,
-          )
-        } else {
-          Text(
-            text = strings.calculateButton,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-          )
         }
       }
 

@@ -28,9 +28,9 @@ object FormattingUtils {
   fun formatPopupArrival(time: ZonedDateTime, lang: AppLanguage = AppLanguage.DE): String =
     time.withZoneSameInstant(ZoneId.systemDefault()).format(popupArrivalFormatter(lang))
 
-  /** Formats projected arrival time for timeline table. */
+  /** Formats projected arrival time for timeline table (compact HH:mm). */
   fun formatTableArrival(time: ZonedDateTime, lang: AppLanguage = AppLanguage.DE): String =
-    time.withZoneSameInstant(ZoneId.systemDefault()).format(tableArrivalFormatter(lang))
+    time.withZoneSameInstant(ZoneId.systemDefault()).format(TIME_ONLY_FORMATTER)
 
   fun formatDate(date: LocalDate, lang: AppLanguage = AppLanguage.DE): String =
     date.format(dateOnlyFormatter(lang))

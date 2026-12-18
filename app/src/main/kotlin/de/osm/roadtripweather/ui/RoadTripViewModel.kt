@@ -2,12 +2,16 @@ package de.osm.roadtripweather.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.osm.roadtripweather.TripPrefsStore
+import de.osm.roadtripweather.car.CarTripStateHolder
 import de.osm.roadtripweather.data.RoadTripPlannerRepository
 import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.AppStrings
 import de.osm.roadtripweather.domain.DistanceUnit
 import de.osm.roadtripweather.domain.DistanceUnitMode
+import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
+import de.osm.roadtripweather.domain.FontSizeMode
 import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.LanguageMode
 import de.osm.roadtripweather.domain.LatLon
@@ -38,8 +42,12 @@ data class RoadTripUiState(
   val languageMode: LanguageMode = LanguageMode.SYSTEM,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
   val distanceUnitMode: DistanceUnitMode = DistanceUnitMode.SYSTEM,
+  val fontSizeMode: FontSizeMode = TripPrefsStore.getFontSizeModeName()
+    ?.let { runCatching { FontSizeMode.valueOf(it) }.getOrNull() }
+    ?: FontSizeMode.LARGE,
   val originInput: String = "",
-  val destinationInput: String = "Marienplatz 1, 80331 München",
+  val destinationInput: String = TripPrefsStore.getLastDestination() ?: "Marienplatz 1, 80331 München",
+  val presetAnchor: LatLon = LatLon(48.1351, 11.5820),
   val preResolvedOrigin: GeocodedPlace? = null,
   val preResolvedDestination: GeocodedPlace? = null,
   val originSuggestions: List<AddressSuggestion> = emptyList(),
@@ -65,6 +73,9 @@ data class RoadTripUiState(
 
   val distanceUnit: DistanceUnit
     get() = distanceUnitMode.resolveUnit()
+
+  val dynamicPresets: List<EuropeanPlacesCatalog.DynamicCityPreset>
+    get() = EuropeanPlacesCatalog.buildPresetsNear(presetAnchor, language)
 
   val strings: AppStrings
     get() = AppStrings.forLanguage(language)
@@ -92,6 +103,11 @@ class RoadTripViewModel(
 
   fun setDistanceUnitMode(mode: DistanceUnitMode) {
     _uiState.update { it.copy(distanceUnitMode = mode) }
+  }
+
+  fun setFontSizeMode(mode: FontSizeMode) {
+    TripPrefsStore.saveFontSizeModeName(mode.name)
+    _uiState.update { it.copy(fontSizeMode = mode) }
   }
 
   fun openSettings() {
@@ -166,6 +182,7 @@ class RoadTripViewModel(
         it.copy(
           originInput = geocoded.displayName,
           preResolvedOrigin = geocoded,
+          presetAnchor = latLon,
           originSuggestions = emptyList(),
           isLocatingOrigin = false,
           locationHintMessage = null,
@@ -277,15 +294,26 @@ class RoadTripViewModel(
     }
   }
 
-  fun applyPreset(origin: String, destination: String) {
+  fun applyPreset(preset: EuropeanPlacesCatalog.DynamicCityPreset) {
     originSuggestJob?.cancel()
     destSuggestJob?.cancel()
+    TripPrefsStore.saveLastDestination(preset.destinationCity)
     _uiState.update {
       it.copy(
-        originInput = origin,
-        destinationInput = destination,
-        preResolvedOrigin = null,
-        preResolvedDestination = null,
+        originInput = preset.originCity,
+        destinationInput = preset.destinationCity,
+        preResolvedOrigin = GeocodedPlace(
+          query = preset.originCity,
+          displayName = preset.originCity,
+          location = preset.originLocation,
+          source = "Preset",
+        ),
+        preResolvedDestination = GeocodedPlace(
+          query = preset.destinationCity,
+          displayName = preset.destinationCity,
+          location = preset.destinationLocation,
+          source = "Preset",
+        ),
         originSuggestions = emptyList(),
         destinationSuggestions = emptyList(),
         errorMessage = null,
@@ -367,6 +395,7 @@ class RoadTripViewModel(
     destSuggestJob?.cancel()
     activePlanningJob?.cancel()
 
+    TripPrefsStore.saveLastDestination(snapshot.destinationInput)
     activePlanningJob = viewModelScope.launch {
       _uiState.update {
         it.copy(
@@ -394,6 +423,8 @@ class RoadTripViewModel(
           },
         )
 
+        CarTripStateHolder.updatePlan(plan)
+        CarTripStateHolder.updatePreferences(snapshot.language, snapshot.distanceUnit)
         _uiState.update {
           it.copy(
             isLoading = false,

@@ -43,7 +43,10 @@ fun RoadTripWeatherAppRoot(
     ThemeMode.LIGHT -> false
   }
 
-  RoadTripWeatherPlannerTheme(darkTheme = isDarkTheme) {
+  RoadTripWeatherPlannerTheme(
+    darkTheme = isDarkTheme,
+    fontScale = uiState.fontSizeMode.scale,
+  ) {
     Surface(
       modifier = Modifier.fillMaxSize(),
       color = MaterialTheme.colorScheme.background,
@@ -55,10 +58,12 @@ fun RoadTripWeatherAppRoot(
             languageMode = uiState.languageMode,
             themeMode = uiState.themeMode,
             distanceUnitMode = uiState.distanceUnitMode,
+            fontSizeMode = uiState.fontSizeMode,
             strings = uiState.strings,
             onSelectLanguageMode = viewModel::setLanguageMode,
             onSelectThemeMode = viewModel::setThemeMode,
             onSelectDistanceUnitMode = viewModel::setDistanceUnitMode,
+            onSelectFontSizeMode = viewModel::setFontSizeMode,
             onNavigateBack = viewModel::closeSettings,
           )
         }

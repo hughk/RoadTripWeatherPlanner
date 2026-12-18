@@ -213,6 +213,57 @@ object EuropeanPlacesCatalog {
     )
   }
 
+  data class DynamicCityPreset(
+    val originCity: String,
+    val destinationCity: String,
+    val originLocation: LatLon,
+    val destinationLocation: LatLon,
+  ) {
+    fun label(): String = "$originCity → $destinationCity"
+  }
+
+  /**
+   * Builds quick route presets starting from the closest major European city to [anchor],
+   * targeting 4–5 major cities that are 2+ hours away (~180–750 km Haversine distance).
+   */
+  fun buildPresetsNear(
+    anchor: LatLon,
+    language: AppLanguage,
+    maxPresets: Int = 5,
+  ): List<DynamicCityPreset> {
+    val originRef = PLACES.minByOrNull { GeometryUtils.haversineMeters(anchor, it.location) }
+      ?: return emptyList()
+
+    val candidates = PLACES
+      .asSequence()
+      .filter { it != originRef }
+      .map { it to (GeometryUtils.haversineMeters(originRef.location, it.location) / 1000.0) }
+      .filter { (_, distKm) -> distKm in 180.0..750.0 }
+      .sortedBy { it.second }
+      .toList()
+
+    if (candidates.isEmpty()) return emptyList()
+
+    val picked = if (candidates.size <= maxPresets) {
+      candidates
+    } else {
+      List(maxPresets) { i ->
+        val idx = ((i.toDouble() / (maxPresets - 1).toDouble()) * (candidates.size - 1)).toInt()
+        candidates[idx]
+      }.distinctBy { it.first }
+    }
+
+    val originName = originRef.name(language)
+    return picked.map { (destRef, _) ->
+      DynamicCityPreset(
+        originCity = originName,
+        destinationCity = destRef.name(language),
+        originLocation = originRef.location,
+        destinationLocation = destRef.location,
+      )
+    }
+  }
+
   fun formatPlaceWithProximity(
     placeName: String,
     isApproximate: Boolean,

@@ -84,8 +84,8 @@ private val DarkInkPrimary = Color(0xFFE6ECF2)
 private val DarkInkSecondary = Color(0xFFA2B0BE)
 
 // Fixed column widths for scrollable timeline table
-private val ColArrivalWidth = 158.dp
-private val ColDistWidth = 84.dp
+private val ColArrivalWidth = 88.dp
+private val ColDistWidth = 82.dp
 private val ColPlaceWidth = 176.dp
 private val ColConditionWidth = 190.dp
 private val ColTempWidth = 78.dp

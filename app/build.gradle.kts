@@ -14,8 +14,8 @@ android {
     applicationId = "de.osm.roadtripweather"
     minSdk = 26
     targetSdk = 37
-    versionCode = 4
-    versionName = "v.004"
+    versionCode = 5
+    versionName = "v.005"
   }
 
   buildTypes {
@@ -76,6 +76,10 @@ dependencies {
 
   // OpenFreeMap + MapLibre Vector MapView
   implementation(libs.maplibre.android)
+
+  // Android Auto Car App Library
+  implementation(libs.androidx.car.app)
+  implementation(libs.androidx.car.app.projected)
 
   // Unit & Instrumented Tests
   testImplementation(libs.junit)
