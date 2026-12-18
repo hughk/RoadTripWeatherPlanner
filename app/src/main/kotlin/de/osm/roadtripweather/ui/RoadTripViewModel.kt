@@ -278,6 +278,28 @@ class RoadTripViewModel(
     _uiState.update { it.copy(destinationSuggestions = emptyList()) }
   }
 
+  fun applySharedDestination(rawText: String, subject: String? = null) {
+    destSuggestJob?.cancel()
+    viewModelScope.launch {
+      val lang = _uiState.value.language
+      val resolved = repository.resolveSharedDestination(
+        rawText = rawText,
+        subject = subject,
+        language = lang,
+      ) ?: return@launch
+      TripPrefsStore.saveLastDestination(resolved.inputText)
+      _uiState.update {
+        it.copy(
+          activeScreen = AppScreen.INPUT,
+          destinationInput = resolved.inputText,
+          preResolvedDestination = resolved.resolvedPlace,
+          destinationSuggestions = emptyList(),
+          errorMessage = null,
+        )
+      }
+    }
+  }
+
   fun swapOriginAndDestination() {
     originSuggestJob?.cancel()
     destSuggestJob?.cancel()

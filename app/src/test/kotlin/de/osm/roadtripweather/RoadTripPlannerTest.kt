@@ -8,6 +8,7 @@ import de.osm.roadtripweather.domain.DistanceUnitMode
 import de.osm.roadtripweather.domain.EuropeanPlacesCatalog
 import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.GeometryUtils
+import de.osm.roadtripweather.domain.GoogleMapsLinkDecoder
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PointWeatherForecast
 import de.osm.roadtripweather.domain.ResolvedPlaceLabel
@@ -418,6 +419,96 @@ class RoadTripPlannerTest {
       assertEquals(1, reverseCalls)
       assertEquals(2, weatherCalls)
       assertEquals(9.0, plan3.stops.first().weather.temperatureC!!, 0.01)
+    } finally {
+      server.shutdown()
+    }
+  }
+
+  @Test
+  fun googleMapsLinkDecoder_decodesGeoUrisFullUrlsAndShortLinks() {
+    val geoUri = GoogleMapsLinkDecoder.parse("geo:48.137154,11.576124?q=Marienplatz+Munich")
+    assertNotNull(geoUri.coordinates)
+    assertEquals(48.137154, geoUri.coordinates!!.lat, 1e-5)
+    assertEquals(11.576124, geoUri.coordinates!!.lon, 1e-5)
+    assertEquals("Marienplatz Munich", geoUri.placeNameOrQuery)
+    assertNull(geoUri.shortUrlToExpand)
+
+    val geoZero = GoogleMapsLinkDecoder.parse("geo:0,0?q=48.1371,11.5761(Marienplatz)")
+    assertEquals(48.1371, geoZero.coordinates!!.lat, 1e-4)
+    assertEquals("Marienplatz", geoZero.placeNameOrQuery)
+
+    val fullUrl = GoogleMapsLinkDecoder.parse(
+      "https://www.google.com/maps/place/Neuschwanstein+Castle/@47.5500,10.7400,15z/data=!3m1!4b1!4m6!3d47.557574!4d10.7498004"
+    )
+    assertEquals(47.557574, fullUrl.coordinates!!.lat, 1e-5)
+    assertEquals(10.7498004, fullUrl.coordinates!!.lon, 1e-5)
+    assertEquals("Neuschwanstein Castle", fullUrl.placeNameOrQuery)
+
+    val shortShare = GoogleMapsLinkDecoder.parse(
+      "Brandenburg Gate\nhttps://maps.app.goo.gl/AbCdEf12345"
+    )
+    assertEquals("https://maps.app.goo.gl/AbCdEf12345", shortShare.shortUrlToExpand)
+    assertEquals("Brandenburg Gate", shortShare.placeNameOrQuery)
+    assertNull(shortShare.coordinates)
+  }
+
+  @Test
+  fun repository_resolveSharedDestination_expandsRedirectAndReverseGeocodes() = runTest {
+    val server = MockWebServer()
+    server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+      override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+        val path = request.path.orEmpty()
+        return when {
+          path == "/short" -> MockResponse()
+            .setResponseCode(302)
+            .addHeader("Location", "/maps/place/Heidelberg+Castle/@49.4106,8.7153,16z")
+          path.startsWith("/maps/place/") -> MockResponse().setResponseCode(200).setBody("ok")
+          path.contains("/reverse") -> MockResponse().setResponseCode(200).setBody(
+            """
+            {
+              "features": [
+                {
+                  "geometry": { "coordinates": [8.7153, 49.4106] },
+                  "properties": { "city": "Heidelberg", "countrycode": "DE" }
+                }
+              ]
+            }
+            """.trimIndent()
+          )
+          else -> MockResponse().setResponseCode(404)
+        }
+      }
+    }
+    server.start()
+    try {
+      val baseUrl = server.url("").toString().trimEnd('/')
+      val client = RoadTripApiClient(
+        nominatimBaseUrl = baseUrl,
+        photonBaseUrl = baseUrl,
+        openMeteoGeocodingBaseUrl = baseUrl,
+        osrmBaseUrl = baseUrl,
+        openMeteoForecastBaseUrl = baseUrl,
+        nominatimMinIntervalMs = 0L,
+      )
+      val repo = RoadTripPlannerRepository(apiClient = client)
+
+      // 1. Direct coordinate URL without label -> reverse-geocodes via Photon
+      val resolvedNoLabel = repo.resolveSharedDestination(
+        rawText = "https://www.google.com/maps/@49.4106,8.7153,15z",
+        language = AppLanguage.EN,
+      )
+      assertNotNull(resolvedNoLabel)
+      assertEquals("Heidelberg", resolvedNoLabel!!.inputText)
+      assertEquals(49.4106, resolvedNoLabel.resolvedPlace!!.location.lat, 1e-4)
+
+      // 2. Redirect expansion (direct full URL with !3d/!4d)
+      val resolvedWithLabel = repo.resolveSharedDestination(
+        rawText = "Heidelberg Castle\n$baseUrl/maps/place/Heidelberg+Castle/@49.4106,8.7153,16z",
+        language = AppLanguage.EN,
+      )
+      assertNotNull(resolvedWithLabel)
+      assertEquals("Heidelberg Castle", resolvedWithLabel!!.inputText)
+      assertEquals(49.4106, resolvedWithLabel.resolvedPlace!!.location.lat, 1e-4)
     } finally {
       server.shutdown()
     }

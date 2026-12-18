@@ -832,6 +832,22 @@ class RoadTripApiClient(
       severity = WeatherClassifier.evaluateSeverity(null, null, null),
     )
 
+  /**
+   * Follows HTTP redirects for shortened share URLs (e.g. `maps.app.goo.gl`)
+   * and returns the final resolved URL string.
+   */
+  suspend fun resolveRedirectUrl(url: String): String = withContext(ioDispatcher) {
+    val request = Request.Builder()
+      .url(url)
+      .header("User-Agent", "RoadTripWeatherPlanner/v.007 (de.osm.roadtripweather; OSM Weather Route Planner)")
+      .get()
+      .build()
+
+    httpClient.newCall(request).execute().use { response ->
+      response.request.url.toString()
+    }
+  }
+
   private fun executeGet(url: String): String {
     val request = Request.Builder()
       .url(url)

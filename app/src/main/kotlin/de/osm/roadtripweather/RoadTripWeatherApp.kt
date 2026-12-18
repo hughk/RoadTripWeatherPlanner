@@ -37,7 +37,7 @@ class RoadTripWeatherApp : Application() {
   }
 
   companion object {
-    const val APP_VERSION = "v.006"
+    const val APP_VERSION = "v.007"
     const val USER_AGENT =
       "RoadTripWeatherPlanner/$APP_VERSION (de.osm.roadtripweather; Android OSM Weather Route Planner)"
   }

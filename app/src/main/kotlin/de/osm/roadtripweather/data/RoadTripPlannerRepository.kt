@@ -4,6 +4,7 @@ import de.osm.roadtripweather.domain.AddressSuggestion
 import de.osm.roadtripweather.domain.AppLanguage
 import de.osm.roadtripweather.domain.GeocodedPlace
 import de.osm.roadtripweather.domain.GeometryUtils
+import de.osm.roadtripweather.domain.GoogleMapsLinkDecoder
 import de.osm.roadtripweather.domain.LatLon
 import de.osm.roadtripweather.domain.PlanningStage
 import de.osm.roadtripweather.domain.ResolvedPlaceLabel
@@ -60,6 +61,52 @@ class RoadTripPlannerRepository(
 
   companion object {
     const val WEATHER_CACHE_TTL_MS: Long = 30L * 60L * 1000L
+  }
+
+  data class SharedDestinationResolution(
+    val inputText: String,
+    val resolvedPlace: GeocodedPlace?,
+  )
+
+  suspend fun resolveSharedDestination(
+    rawText: String,
+    subject: String? = null,
+    language: AppLanguage = AppLanguage.DE,
+  ): SharedDestinationResolution? {
+    val initial = GoogleMapsLinkDecoder.parse(rawText, subject)
+    val decoded = if (initial.shortUrlToExpand != null) {
+      val expandedUrl = runCatching { apiClient.resolveRedirectUrl(initial.shortUrlToExpand) }.getOrNull()
+      if (!expandedUrl.isNullOrBlank()) {
+        GoogleMapsLinkDecoder.parse(expandedUrl, initial.placeNameOrQuery)
+      } else {
+        initial
+      }
+    } else {
+      initial
+    }
+
+    val coords = decoded.coordinates
+    if (coords != null) {
+      val label = decoded.placeNameOrQuery?.takeIf { it.isNotBlank() }
+        ?: runCatching { apiClient.reverseGeocodeAddress(coords, language) }
+          .getOrElse { "${"%.5f".format(java.util.Locale.US, coords.lat)}, ${"%.5f".format(java.util.Locale.US, coords.lon)}" }
+      return SharedDestinationResolution(
+        inputText = label,
+        resolvedPlace = GeocodedPlace(
+          query = label,
+          displayName = label,
+          location = coords,
+          source = "Google Maps",
+        ),
+      )
+    }
+
+    val query = decoded.placeNameOrQuery?.takeIf { it.isNotBlank() } ?: return null
+    val geocoded = runCatching { apiClient.geocode(query, language) }.getOrNull()
+    return SharedDestinationResolution(
+      inputText = geocoded?.displayName ?: query,
+      resolvedPlace = geocoded,
+    )
   }
 
   suspend fun searchSuggestions(
