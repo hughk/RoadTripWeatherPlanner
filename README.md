@@ -1,53 +1,87 @@
-# Road Trip Weather Planner (Android • OSM • Europe) — `v.003`
+# Road Trip Weather Planner
 
-A complete native Android application built with **Kotlin**, **Jetpack Compose (Material 3)**, and **osmdroid** that plans a door-to-door drive **anywhere in Europe** and displays the **projected hourly weather along the route at the estimated hour you pass through each area**. All default data sources are free and require **no API key**.
+Plans a driving route across Europe and shows the hourly weather forecast for evenly spaced checkpoints at the estimated time you will pass through each area.
 
----
+There are two apps in this repository sharing the same routing, geocoding, and weather code:
 
-## What's New in `v.003`
+- `app/` - Android app (Kotlin, Jetpack Compose, MapLibre, Android Auto)
+- `desktop/` - Desktop app (Compose Multiplatform JVM)
 
-1. **Europe-Wide Geocoding & Address Autocomplete**
-   - Expanded Nominatim (`countrycodes`) and Komoot Photon (`bbox=-25.0,34.5,45.0,71.5`) from Germany-only to **all of Europe**.
-   - Supports full street addresses, postcodes, landmarks, and towns across European borders (e.g. `Champ de Mars 5, Paris` → `Dam, Amsterdam`, `Berlin` → `Prague`, `Munich` → `Milan`, `London` → `Edinburgh`).
-2. **Timezone-Accurate European Weather (`GMT` / `UTC` + Local Clock)**
-   - Open-Meteo batched weather requests now use `timezone=GMT` so cross-timezone European routes (e.g. UK `UTC+0` → France/Germany `UTC+1` → Greece/Finland `UTC+2`) match hourly forecasts accurately without timezone drift.
-   - Departure and arrival times use the device's local `ZoneId.systemDefault()`.
-3. **European Nearest-Place Fallback (`EuropeanPlacesCatalog`)**
-   - Replaced the Germany-only fallback catalog with **130+ European cities and regional hubs** so rural highway checkpoints anywhere in Europe resolve to meaningful names (`near Lyon` / `bei Lyon`) instead of raw coordinates.
-4. **Expanded Route Sampling (`5–40` Checkpoints)**
-   - Increased the checkpoint slider to **40** to support longer multi-country European road trips.
+Current version: `v.008`.
 
----
+## What it does
 
-## Core Features (`v.001` – `v.003`)
+- Takes a start address, destination, departure date/time, and number of route checkpoints (5 to 40).
+- Uses your current location as the default start (GPS on Android, approximate IP lookup via `ipapi.co` on desktop).
+- Calculates the driving route with OSRM by default, or Google Directions if you supply an API key.
+- Samples points evenly along the route by Haversine distance and estimates arrival time at each point.
+- Fetches hourly forecasts from Open-Meteo (`timezone=GMT` so cross-timezone routes match properly) and resolves nearby European place names so raw coordinates aren't shown.
+- Caches computed routes and resolved checkpoint names so unchanged routes aren't recalculated. Weather data is reused for 30 minutes before refreshing only the forecast.
+- Accepts destinations shared from Google Maps on Android (Share -> RoadTripWeatherPlanner, `geo:` URIs, and full or shortened `maps.app.goo.gl` URLs). You can also paste Google Maps URLs or `geo:` URIs into the desktop destination field.
+- Includes Android Auto support (`CarAppService` under the `WEATHER` category) showing the active planned route from the phone or quick preset routes, with navigation handoff.
 
-- **Start Defaults to Current Location**: Automatically detects your GPS/network location on startup (`DeviceLocationProvider`) and reverse-geocodes it into your current street address, with a 1-tap `📍 Current Location` button.
-- **Routing**: Free public **OSRM** (`overview=full&geometries=geojson`) by default, plus optional **Google Maps Directions** mode (user-supplied API key).
-- **Even Distance Sampling**: Haversine cumulative distances along the route polyline (`step = total_distance / (N - 1)`) and proportional arrival-time projection.
-- **Severity Rules & Colors**:
-  - **Bad / Schlecht (`#c62828`, row `#ffebee`)**: WMO `weather_code` in `51–99` **OR** `precipitation > 0.5 mm`.
-  - **Caution / Vorsicht (`#f9a825`, row `#fffde7`)**: WMO `weather_code` in `{1, 2, 3, 45, 48}` **OR** `wind > 30 km/h`.
-  - **Good / Gut (`#2e7d32`)**: everything else.
-- **Settings Page (`⚙️`)**:
-  - **Appearance**: `System default` / `Light` / `Dark` (with hue-preserving Dark Mode OSM map tiles).
-  - **Language**: `System default` / `English` / `Deutsch`.
-  - **Distance units**: `System default` / `Kilometers (km)` / `Miles (mi)`.
-- **Interactive UI Preview**: Open [`docs/ui-mockup.html`](docs/ui-mockup.html) in any browser to explore the `v.003` Europe screens interactively.
+## Weather classification
 
----
+Each checkpoint is rated using its WMO weather code, precipitation, and wind speed:
 
-## Build & Run
+- **Good**: Dry clear to overcast skies (`0`, `1`, `2`, `3`) with precipitation `<= 0.5 mm` and wind `<= 30 km/h`.
+- **Caution**: Fog (`45`, `48`), light drizzle (`51`), or slight rain (`61`) with precipitation `<= 0.5 mm`, or wind `> 30 km/h`.
+- **Bad**: Moderate to heavy rain/drizzle, freezing precipitation, snow, thunderstorms, or precipitation `> 0.5 mm`.
+
+## Settings
+
+Both apps support light/dark/system theme, English/German/system language, and km/miles/system distance units. Android also includes a font size setting. Settings and the last destination are persisted locally.
+
+## Data sources
+
+No API key is required for the default setup:
+
+- **Geocoding / autocomplete**: Nominatim and Komoot Photon (OpenStreetMap), with a built-in fallback list of European cities.
+- **Routing**: OSRM (`router.project-osrm.org`), or optional Google Directions.
+- **Weather**: Open-Meteo 16-day hourly forecast (`api.open-meteo.com`).
+- **Map tiles**: OpenFreeMap (Positron) / OpenStreetMap contributors, plus RainViewer radar overlay.
+
+Please be considerate of the public OSM/OSRM/Photon endpoints; requests send an identifying `User-Agent` and Nominatim calls are rate-limited.
+
+## Building and running
+
+Requirements: JDK 17+ and Android SDK (for `:app`).
+
+Windows PowerShell:
 
 ```powershell
-# Windows PowerShell
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :desktop:run
 ```
+
+macOS / Linux:
 
 ```bash
-# macOS / Linux
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :desktop:run
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+The Android debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+For a sideloaded debug build to show up in Android Auto, enable Developer mode and **Unknown sources** in the Android Auto app settings on your phone.
+
+### Desktop shortcuts
+
+- `Ctrl+Enter` - Calculate route and weather
+- `Ctrl+,` - Open settings
+- `Ctrl+Up` / `Ctrl+Down` - Step through checkpoints
+- `Esc` - Close settings or clear selection
+
+## Notes on Synology Drive / incremental builds
+
+If Gradle reports `last-build.bin: not a regular file` when building inside a synced folder, run `:app:clean` before building:
+
+```powershell
+.\gradlew.bat :app:clean :app:testDebugUnitTest :app:assembleDebug
+```
+
+## License
+
+Apache License 2.0. Copyright 2026 Hugh Kennedy. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for third-party library and data attributions.
