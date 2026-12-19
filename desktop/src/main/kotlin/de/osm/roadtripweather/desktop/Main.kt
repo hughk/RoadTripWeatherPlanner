@@ -50,7 +50,7 @@ fun main() = application {
   var settings by remember { mutableStateOf<DesktopSettings>(DesktopSettingsStore.load()) }
 
   var onCalc: () -> Unit = {}
-  var onStep: (Int) -> Unit = {}
+  var onStep: (Int) -> Boolean = { false }
   var onEsc: () -> Unit = {}
   var onOpenSettings: () -> Unit = {}
 
@@ -64,8 +64,8 @@ fun main() = application {
           event.isCtrlPressed && event.key == Key.Enter -> { onCalc(); true }
           event.isCtrlPressed && event.key == Key.Comma -> { onOpenSettings(); true }
           event.key == Key.Escape -> { onEsc(); true }
-          event.key == Key.DirectionDown -> { onStep(1); true }
-          event.key == Key.DirectionUp -> { onStep(-1); true }
+          event.isCtrlPressed && event.key == Key.DirectionDown -> onStep(1)
+          event.isCtrlPressed && event.key == Key.DirectionUp -> onStep(-1)
           else -> false
         }
       } else {

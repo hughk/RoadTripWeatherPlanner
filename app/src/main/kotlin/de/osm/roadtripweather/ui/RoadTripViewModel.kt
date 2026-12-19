@@ -39,9 +39,15 @@ enum class AppScreen {
 }
 
 data class RoadTripUiState(
-  val languageMode: LanguageMode = LanguageMode.SYSTEM,
-  val themeMode: ThemeMode = ThemeMode.SYSTEM,
-  val distanceUnitMode: DistanceUnitMode = DistanceUnitMode.SYSTEM,
+  val languageMode: LanguageMode = TripPrefsStore.getLanguageModeName()
+    ?.let { runCatching { LanguageMode.valueOf(it) }.getOrNull() }
+    ?: LanguageMode.SYSTEM,
+  val themeMode: ThemeMode = TripPrefsStore.getThemeModeName()
+    ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+    ?: ThemeMode.SYSTEM,
+  val distanceUnitMode: DistanceUnitMode = TripPrefsStore.getDistanceUnitModeName()
+    ?.let { runCatching { DistanceUnitMode.valueOf(it) }.getOrNull() }
+    ?: DistanceUnitMode.SYSTEM,
   val fontSizeMode: FontSizeMode = TripPrefsStore.getFontSizeModeName()
     ?.let { runCatching { FontSizeMode.valueOf(it) }.getOrNull() }
     ?: FontSizeMode.LARGE,
@@ -82,7 +88,7 @@ data class RoadTripUiState(
 }
 
 class RoadTripViewModel(
-  private val repository: RoadTripPlannerRepository = RoadTripPlannerRepository(),
+  private val repository: RoadTripPlannerRepository = RoadTripPlannerRepository.sharedInstance,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(RoadTripUiState())
@@ -92,16 +98,20 @@ class RoadTripViewModel(
   private var originSuggestJob: Job? = null
   private var destSuggestJob: Job? = null
   private var locateJob: Job? = null
+  private var sharedDestJob: Job? = null
 
   fun setLanguageMode(mode: LanguageMode) {
+    TripPrefsStore.saveLanguageModeName(mode.name)
     _uiState.update { it.copy(languageMode = mode, locationHintMessage = null) }
   }
 
   fun setThemeMode(mode: ThemeMode) {
+    TripPrefsStore.saveThemeModeName(mode.name)
     _uiState.update { it.copy(themeMode = mode) }
   }
 
   fun setDistanceUnitMode(mode: DistanceUnitMode) {
+    TripPrefsStore.saveDistanceUnitModeName(mode.name)
     _uiState.update { it.copy(distanceUnitMode = mode) }
   }
 
@@ -280,13 +290,31 @@ class RoadTripViewModel(
 
   fun applySharedDestination(rawText: String, subject: String? = null) {
     destSuggestJob?.cancel()
-    viewModelScope.launch {
+    sharedDestJob?.cancel()
+    sharedDestJob = viewModelScope.launch {
       val lang = _uiState.value.language
+      val resolvingHint = if (lang == AppLanguage.DE) {
+        "Geteiltes Ziel wird aufgelöst…"
+      } else {
+        "Resolving shared destination…"
+      }
+      _uiState.update {
+        it.copy(
+          activeScreen = AppScreen.INPUT,
+          destinationSuggestions = emptyList(),
+          errorMessage = null,
+          locationHintMessage = resolvingHint,
+        )
+      }
       val resolved = repository.resolveSharedDestination(
         rawText = rawText,
         subject = subject,
         language = lang,
-      ) ?: return@launch
+      )
+      if (resolved == null) {
+        _uiState.update { it.copy(locationHintMessage = null) }
+        return@launch
+      }
       TripPrefsStore.saveLastDestination(resolved.inputText)
       _uiState.update {
         it.copy(
@@ -295,6 +323,7 @@ class RoadTripViewModel(
           preResolvedDestination = resolved.resolvedPlace,
           destinationSuggestions = emptyList(),
           errorMessage = null,
+          locationHintMessage = null,
         )
       }
     }

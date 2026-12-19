@@ -48,11 +48,24 @@ object DesktopSettingsStore {
     prefs.put("theme_mode", settings.themeMode.name)
     prefs.put("language_mode", settings.languageMode.name)
     prefs.put("distance_unit_mode", settings.distanceUnitMode.name)
+    runCatching { prefs.flush() }
+  }
+
+  fun loadLastDestination(): String? =
+    prefs.get("last_destination", null)?.takeIf { it.isNotBlank() }
+
+  fun saveLastDestination(destination: String) {
+    val trimmed = destination.trim()
+    if (trimmed.isNotEmpty()) {
+      prefs.put("last_destination", trimmed)
+      runCatching { prefs.flush() }
+    }
   }
 
   fun loadGoogleApiKey(): String = prefs.get("google_api_key", "")
   fun saveGoogleApiKey(key: String) {
     prefs.put("google_api_key", key)
+    runCatching { prefs.flush() }
   }
 }
 
@@ -80,7 +93,7 @@ object DesktopLocationProvider {
 }
 
 object DesktopAppInfo {
-  const val APP_VERSION = "v.007"
+  const val APP_VERSION = "v.008"
   const val USER_AGENT =
     "RoadTripWeatherPlanner/$APP_VERSION (de.osm.roadtripweather.desktop; Desktop OSM Weather Route Planner)"
 

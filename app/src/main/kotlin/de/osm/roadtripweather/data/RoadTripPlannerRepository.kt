@@ -61,6 +61,7 @@ class RoadTripPlannerRepository(
 
   companion object {
     const val WEATHER_CACHE_TTL_MS: Long = 30L * 60L * 1000L
+    val sharedInstance: RoadTripPlannerRepository by lazy { RoadTripPlannerRepository() }
   }
 
   data class SharedDestinationResolution(

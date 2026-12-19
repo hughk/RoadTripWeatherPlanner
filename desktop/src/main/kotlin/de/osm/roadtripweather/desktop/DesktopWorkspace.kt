@@ -103,7 +103,7 @@ fun DesktopWorkspace(
   language: AppLanguage,
   distanceUnit: DistanceUnit,
   onUpdateSettings: (DesktopSettings) -> Unit,
-  registerShortcutHandlers: (onCalc: () -> Unit, onStep: (Int) -> Unit, onEsc: () -> Unit, onOpenSettings: () -> Unit) -> Unit,
+  registerShortcutHandlers: (onCalc: () -> Unit, onStep: (Int) -> Boolean, onEsc: () -> Unit, onOpenSettings: () -> Unit) -> Unit,
 ) {
   val strings = AppStrings.forLanguage(language)
   val scope = rememberCoroutineScope()
@@ -120,8 +120,12 @@ fun DesktopWorkspace(
     )
   }
 
-  var originText by remember { mutableStateOf("Rue du Champ de Mars 5, Paris") }
-  var destinationText by remember { mutableStateOf("Dam Square, Amsterdam") }
+  val defaultOrigin = "Rue du Champ de Mars 5, Paris"
+  var originText by remember { mutableStateOf(defaultOrigin) }
+  var originEditedByUser by remember { mutableStateOf(false) }
+  var destinationText by remember {
+    mutableStateOf(DesktopSettingsStore.loadLastDestination() ?: "Dam Square, Amsterdam")
+  }
   var preOrigin by remember { mutableStateOf<GeocodedPlace?>(null) }
   var preDestination by remember { mutableStateOf<GeocodedPlace?>(null) }
   var originSuggestions by remember { mutableStateOf<List<AddressSuggestion>>(emptyList()) }
@@ -151,8 +155,24 @@ fun DesktopWorkspace(
 
   fun calculate() {
     if (isLoading) return
-    val parsedDate = runCatching { LocalDate.parse(departureDateText.trim()) }.getOrDefault(departureDate)
-    val parsedTime = runCatching { LocalTime.parse(departureTimeText.trim()) }.getOrDefault(LocalTime.now())
+    val parsedDate = runCatching { LocalDate.parse(departureDateText.trim()) }.getOrNull()
+    if (parsedDate == null) {
+      errorMsg = if (language == AppLanguage.DE) {
+        "Ungültiges Datum (Format: JJJJ-MM-TT)."
+      } else {
+        "Invalid date format (expected YYYY-MM-DD)."
+      }
+      return
+    }
+    val parsedTime = runCatching { LocalTime.parse(departureTimeText.trim()) }.getOrNull()
+    if (parsedTime == null) {
+      errorMsg = if (language == AppLanguage.DE) {
+        "Ungültige Uhrzeit (Format: SS:MM)."
+      } else {
+        "Invalid time format (expected HH:MM)."
+      }
+      return
+    }
     departureDate = parsedDate
     val zdt = ZonedDateTime.of(parsedDate, parsedTime, ZoneId.systemDefault())
 
@@ -160,11 +180,26 @@ fun DesktopWorkspace(
       isLoading = true
       errorMsg = null
       runCatching {
+        var effectiveDestText = destinationText
+        var effectivePreDest = preDestination
+        if (effectivePreDest == null && (effectiveDestText.contains("http://", ignoreCase = true) ||
+            effectiveDestText.contains("https://", ignoreCase = true) ||
+            effectiveDestText.trimStart().startsWith("geo:", ignoreCase = true))
+        ) {
+          val decoded = repository.resolveSharedDestination(effectiveDestText, language = language)
+          if (decoded != null) {
+            effectiveDestText = decoded.inputText
+            effectivePreDest = decoded.resolvedPlace
+            destinationText = decoded.inputText
+            preDestination = decoded.resolvedPlace
+          }
+        }
+        DesktopSettingsStore.saveLastDestination(effectiveDestText)
         repository.buildTripWeatherPlan(
           originInput = originText,
-          destinationInput = destinationText,
+          destinationInput = effectiveDestText,
           preResolvedOrigin = preOrigin,
-          preResolvedDestination = preDestination,
+          preResolvedDestination = effectivePreDest,
           departureTime = zdt,
           sampleCount = sampleCount,
           routingMode = routingMode,
@@ -185,11 +220,13 @@ fun DesktopWorkspace(
 
   LaunchedEffect(Unit) {
     val approxLoc = DesktopLocationProvider.fetchApproximateLocation(httpClient)
-    if (approxLoc != null) {
+    if (approxLoc != null && !originEditedByUser && originText == defaultOrigin) {
       runCatching {
         val place = repository.reverseGeocodeCurrentLocation(approxLoc, language)
-        originText = place.displayName
-        preOrigin = place
+        if (!originEditedByUser && originText == defaultOrigin) {
+          originText = place.displayName
+          preOrigin = place
+        }
       }
     }
   }
@@ -207,11 +244,15 @@ fun DesktopWorkspace(
     { delta ->
       val stops = plan?.stops.orEmpty()
       if (stops.isNotEmpty()) {
-        val next = when {
-          selectedStopIndex == null -> if (delta > 0) 0 else stops.lastIndex
-          else -> (selectedStopIndex!! + delta).coerceIn(0, stops.lastIndex)
+        val current = selectedStopIndex
+        val next = when (current) {
+          null -> if (delta > 0) 0 else stops.lastIndex
+          else -> (current + delta).coerceIn(0, stops.lastIndex)
         }
         selectedStopIndex = next
+        true
+      } else {
+        false
       }
     },
     {
@@ -280,6 +321,7 @@ fun DesktopWorkspace(
             EUROPEAN_PRESETS.forEach { preset ->
               OutlinedButton(
                 onClick = {
+                  originEditedByUser = true
                   originText = preset.start
                   destinationText = preset.end
                   preOrigin = null
@@ -358,6 +400,7 @@ fun DesktopWorkspace(
                         val loc = DesktopLocationProvider.fetchApproximateLocation(httpClient) ?: return@launch
                         runCatching {
                           val resolved = repository.reverseGeocodeCurrentLocation(loc, language)
+                          originEditedByUser = true
                           originText = resolved.displayName
                           preOrigin = resolved
                         }
@@ -371,6 +414,7 @@ fun DesktopWorkspace(
                   TextButton(
                     onClick = {
                       val tmp = originText
+                      originEditedByUser = true
                       originText = destinationText
                       destinationText = tmp
                       val tmpPre = preOrigin
@@ -389,6 +433,7 @@ fun DesktopWorkspace(
                 OutlinedTextField(
                   value = originText,
                   onValueChange = { q ->
+                    originEditedByUser = true
                     originText = q
                     preOrigin = null
                     originJob?.cancel()
@@ -422,6 +467,7 @@ fun DesktopWorkspace(
                         }
                       },
                       onClick = {
+                        originEditedByUser = true
                         originText = sug.fullAddress
                         preOrigin = GeocodedPlace(
                           query = sug.fullAddress,
@@ -667,9 +713,9 @@ private fun DesktopCheckpointRow(
   onClick: () -> Unit,
 ) {
   val bgColor = when (stop.weather.severity) {
-    Severity.BAD -> if (isDarkTheme) Color(0xFF38181C) else Color(0xFFFFEBEE)
-    Severity.CAUTION -> if (isDarkTheme) Color(0xFF332A11) else Color(0xFFFFFDE7)
-    Severity.GOOD -> if (isDarkTheme) Color(0xFF161D24) else Color.White
+    Severity.BAD -> if (isDarkTheme) Color(0xFF561B22) else Color(0xFFFFEBEE)
+    Severity.CAUTION -> if (isDarkTheme) Color(0xFF4D3B0F) else Color(0xFFFFFDE7)
+    Severity.GOOD -> if (isDarkTheme) Color(0xFF143320) else Color.White
   }
   val borderMod = if (isSelected) {
     Modifier.border(BorderStroke(2.dp, MaterialTheme.colorScheme.primary))

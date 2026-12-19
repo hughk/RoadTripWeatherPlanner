@@ -12,8 +12,8 @@ import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.Session
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
-import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Header
@@ -37,6 +37,7 @@ import de.osm.roadtripweather.domain.RoutingMode
 import de.osm.roadtripweather.domain.Severity
 import de.osm.roadtripweather.domain.TripWeatherPlan
 import de.osm.roadtripweather.ui.FormattingUtils
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.ZoneId
@@ -102,7 +103,8 @@ class RoadTripCarSession : Session() {
 
 class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
-  private val repository = RoadTripPlannerRepository()
+  private val repository = RoadTripPlannerRepository.sharedInstance
+  private var planObserverJob: Job? = null
   private var isLoading = false
   private var errorMessage: String? = null
 
@@ -110,11 +112,17 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
     lifecycle.addObserver(
       object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) {
-          lifecycleScope.launch {
+          planObserverJob?.cancel()
+          planObserverJob = lifecycleScope.launch {
             CarTripStateHolder.currentPlan.collectLatest {
               invalidate()
             }
           }
+        }
+
+        override fun onStop(owner: LifecycleOwner) {
+          planObserverJob?.cancel()
+          planObserverJob = null
         }
       },
     )
@@ -140,11 +148,12 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
     if (plan == null) {
       val listBuilder = ItemList.Builder()
-      if (errorMessage != null) {
+      val currentError = errorMessage
+      if (currentError != null) {
         listBuilder.addItem(
           Row.Builder()
             .setTitle(strings.errorTitle)
-            .addText(errorMessage!!)
+            .addText(currentError)
             .build(),
         )
       }
@@ -186,7 +195,13 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         .build(),
     )
 
-    plan.stops.take(15).forEach { stop ->
+    val maxListItems = runCatching {
+      carContext.getCarService(ConstraintManager::class.java)
+        .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
+    }.getOrDefault(6).coerceAtLeast(2)
+    val maxStopRows = (maxListItems - 1).coerceIn(1, 15)
+
+    plan.stops.take(maxStopRows).forEach { stop ->
       val idx = stop.point.index
       val arr = FormattingUtils.formatTableArrival(stop.point.arrivalTime, language)
       val stopDist = FormattingUtils.formatKm(stop.point.distanceKm, language, unit)
@@ -208,27 +223,22 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
       )
     }
 
-    val actionStrip = ActionStrip.Builder()
-      .addAction(
-        Action.Builder()
-          .setTitle(if (language == AppLanguage.DE) "Routen" else "Routes")
-          .setOnClickListener {
-            screenManager.push(
-              CarRoutesScreen(carContext) { preset ->
-                loadPresetRoute(preset, language)
-              },
-            )
-          }
-          .build(),
-      )
-      .addAction(
-        Action.Builder()
-          .setTitle(if (language == AppLanguage.DE) "Aktual." else "Refresh")
-          .setOnClickListener {
-            refreshCurrentPlan(plan, language)
-          }
-          .build(),
-      )
+    val routesAction = Action.Builder()
+      .setTitle(if (language == AppLanguage.DE) "Routen" else "Routes")
+      .setOnClickListener {
+        screenManager.push(
+          CarRoutesScreen(carContext) { preset ->
+            loadPresetRoute(preset, language)
+          },
+        )
+      }
+      .build()
+
+    val refreshAction = Action.Builder()
+      .setTitle(if (language == AppLanguage.DE) "Aktual." else "Refresh")
+      .setOnClickListener {
+        refreshCurrentPlan(plan, language)
+      }
       .build()
 
     return ListTemplate.Builder()
@@ -236,11 +246,11 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         Header.Builder()
           .setTitle(strings.appTitle)
           .setStartHeaderAction(Action.APP_ICON)
-          .addEndHeaderAction(actionStrip.actions.first())
+          .addEndHeaderAction(routesAction)
+          .addEndHeaderAction(refreshAction)
           .build(),
       )
       .setSingleList(listBuilder.build())
-      .setActionStrip(actionStrip)
       .build()
   }
 
@@ -257,8 +267,10 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         } else {
           null
         }
+        val originLabel = preset.origin ?: preOrigin?.displayName
+          ?: error("Origin location unavailable.")
         repository.buildTripWeatherPlan(
-          originInput = preset.origin ?: preOrigin!!.displayName,
+          originInput = originLabel,
           destinationInput = preset.destination,
           preResolvedOrigin = preOrigin,
           departureTime = ZonedDateTime.now(ZoneId.systemDefault()),
@@ -407,18 +419,14 @@ class CarStopDetailScreen(
       }
       .build()
 
-    val actionStrip = ActionStrip.Builder()
-      .addAction(navAction)
-      .build()
-
     return PaneTemplate.Builder(paneBuilder.build())
       .setHeader(
         Header.Builder()
           .setTitle(strings.markerRoleLabel(idx, total, stop.localizedPlaceName(language)))
           .setStartHeaderAction(Action.BACK)
+          .addEndHeaderAction(navAction)
           .build(),
       )
-      .setActionStrip(actionStrip)
       .build()
   }
 }

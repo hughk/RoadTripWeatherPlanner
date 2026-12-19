@@ -26,6 +26,24 @@ object TripPrefsStore {
   fun saveFontSizeModeName(modeName: String) {
     prefs?.edit()?.putString("font_size_mode", modeName)?.apply()
   }
+
+  fun getLanguageModeName(): String? = prefs?.getString("language_mode", null)
+
+  fun saveLanguageModeName(modeName: String) {
+    prefs?.edit()?.putString("language_mode", modeName)?.apply()
+  }
+
+  fun getThemeModeName(): String? = prefs?.getString("theme_mode", null)
+
+  fun saveThemeModeName(modeName: String) {
+    prefs?.edit()?.putString("theme_mode", modeName)?.apply()
+  }
+
+  fun getDistanceUnitModeName(): String? = prefs?.getString("distance_unit_mode", null)
+
+  fun saveDistanceUnitModeName(modeName: String) {
+    prefs?.edit()?.putString("distance_unit_mode", modeName)?.apply()
+  }
 }
 
 class RoadTripWeatherApp : Application() {
@@ -37,7 +55,7 @@ class RoadTripWeatherApp : Application() {
   }
 
   companion object {
-    const val APP_VERSION = "v.007"
+    const val APP_VERSION = "v.008"
     const val USER_AGENT =
       "RoadTripWeatherPlanner/$APP_VERSION (de.osm.roadtripweather; Android OSM Weather Route Planner)"
   }

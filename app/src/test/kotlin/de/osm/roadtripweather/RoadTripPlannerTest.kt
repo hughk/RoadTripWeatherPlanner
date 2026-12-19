@@ -427,21 +427,22 @@ class RoadTripPlannerTest {
   @Test
   fun googleMapsLinkDecoder_decodesGeoUrisFullUrlsAndShortLinks() {
     val geoUri = GoogleMapsLinkDecoder.parse("geo:48.137154,11.576124?q=Marienplatz+Munich")
-    assertNotNull(geoUri.coordinates)
-    assertEquals(48.137154, geoUri.coordinates!!.lat, 1e-5)
-    assertEquals(11.576124, geoUri.coordinates!!.lon, 1e-5)
+    val geoCoords = requireNotNull(geoUri.coordinates)
+    assertEquals(48.137154, geoCoords.lat, 1e-5)
+    assertEquals(11.576124, geoCoords.lon, 1e-5)
     assertEquals("Marienplatz Munich", geoUri.placeNameOrQuery)
     assertNull(geoUri.shortUrlToExpand)
 
     val geoZero = GoogleMapsLinkDecoder.parse("geo:0,0?q=48.1371,11.5761(Marienplatz)")
-    assertEquals(48.1371, geoZero.coordinates!!.lat, 1e-4)
+    assertEquals(48.1371, requireNotNull(geoZero.coordinates).lat, 1e-4)
     assertEquals("Marienplatz", geoZero.placeNameOrQuery)
 
     val fullUrl = GoogleMapsLinkDecoder.parse(
       "https://www.google.com/maps/place/Neuschwanstein+Castle/@47.5500,10.7400,15z/data=!3m1!4b1!4m6!3d47.557574!4d10.7498004"
     )
-    assertEquals(47.557574, fullUrl.coordinates!!.lat, 1e-5)
-    assertEquals(10.7498004, fullUrl.coordinates!!.lon, 1e-5)
+    val fullCoords = requireNotNull(fullUrl.coordinates)
+    assertEquals(47.557574, fullCoords.lat, 1e-5)
+    assertEquals(10.7498004, fullCoords.lon, 1e-5)
     assertEquals("Neuschwanstein Castle", fullUrl.placeNameOrQuery)
 
     val shortShare = GoogleMapsLinkDecoder.parse(
@@ -501,9 +502,15 @@ class RoadTripPlannerTest {
       assertEquals("Heidelberg", resolvedNoLabel!!.inputText)
       assertEquals(49.4106, resolvedNoLabel.resolvedPlace!!.location.lat, 1e-4)
 
-      // 2. Redirect expansion (direct full URL with !3d/!4d)
+      // 2. HTTP 302 redirect expansion against MockWebServer /short endpoint
+      val expandedUrl = client.resolveRedirectUrl("$baseUrl/short")
+      assertTrue(expandedUrl.contains("/maps/place/Heidelberg+Castle/@49.4106,8.7153,16z"))
+      val decodedExpanded = GoogleMapsLinkDecoder.parse(expandedUrl)
+      assertEquals("Heidelberg Castle", decodedExpanded.placeNameOrQuery)
+      assertEquals(49.4106, requireNotNull(decodedExpanded.coordinates).lat, 1e-4)
+
       val resolvedWithLabel = repo.resolveSharedDestination(
-        rawText = "Heidelberg Castle\n$baseUrl/maps/place/Heidelberg+Castle/@49.4106,8.7153,16z",
+        rawText = "Heidelberg Castle\n$expandedUrl",
         language = AppLanguage.EN,
       )
       assertNotNull(resolvedWithLabel)

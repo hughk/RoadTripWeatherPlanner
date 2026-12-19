@@ -53,7 +53,7 @@ compose.desktop {
     nativeDistributions {
       targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
       packageName = "RoadTripWeatherPlanner"
-      packageVersion = "1.0.7"
+      packageVersion = "1.0.8"
       description = "Road Trip Weather Planner (Europe OSM Routing & Weather)"
       vendor = "RoadTripWeatherPlanner"
     }

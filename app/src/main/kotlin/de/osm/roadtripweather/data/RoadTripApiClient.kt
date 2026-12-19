@@ -839,7 +839,7 @@ class RoadTripApiClient(
   suspend fun resolveRedirectUrl(url: String): String = withContext(ioDispatcher) {
     val request = Request.Builder()
       .url(url)
-      .header("User-Agent", "RoadTripWeatherPlanner/v.007 (de.osm.roadtripweather; OSM Weather Route Planner)")
+      .header("User-Agent", DEFAULT_USER_AGENT)
       .get()
       .build()
 
@@ -851,7 +851,7 @@ class RoadTripApiClient(
   private fun executeGet(url: String): String {
     val request = Request.Builder()
       .url(url)
-      .header("User-Agent", "RoadTripWeatherPlanner/v.004 (de.osm.roadtripweather; OSM Weather Route Planner)")
+      .header("User-Agent", DEFAULT_USER_AGENT)
       .header("Accept", "application/json")
       .get()
       .build()
@@ -866,6 +866,8 @@ class RoadTripApiClient(
   }
 
   companion object {
+    const val DEFAULT_USER_AGENT =
+      "RoadTripWeatherPlanner/v.008 (de.osm.roadtripweather; OSM Weather Route Planner)"
     const val EUROPE_PHOTON_BBOX = "-25.0,34.5,45.0,71.5"
 
     private val EUROPEAN_COUNTRY_CODE_SET = setOf(
